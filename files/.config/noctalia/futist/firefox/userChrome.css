@@ -1,0 +1,537 @@
+/* FUTIST // Firefox browser window
+ * Same design language as the Futist bar and panels: flat surfaces, slanted shapes, an accent
+ * block on whatever is selected, IBM Plex type, short strong ease-out motion.
+ * Colours follow the active Noctalia colour scheme and light/dark mode (Firefox follows the system
+ * colour scheme); a new scheme shows after a Firefox restart.
+ * Linked into the Firefox profile by install.sh. Needs a Firefox restart after editing.
+ *
+ * Firefox's own variables sit in cascade layers of the browser's (author) styles; a user
+ * stylesheet only beats them with !important, hence the many !important below.
+ */
+
+/* ------------------------------------------------------------------ palette */
+/* Colours: futist-colors.css, generated from the active Noctalia colour scheme by
+ * futist/colors/resolve.py and linked in next to this file by install.sh. */
+@import url("futist-colors.css");
+
+:root {
+
+  --o-mono: "IBM Plex Mono", monospace;
+  --o-sans: "IBM Plex Sans", sans-serif;
+  --o-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+
+  --o-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --o-fast: 120ms;
+  --o-quick: 160ms;
+  --o-base: 220ms;
+  --o-lean: 8px;            /* how far slanted shapes lean (about 0.26 x a 32px tab) */
+}
+
+/* ------------------------------------------------------- Firefox's variables */
+:root {
+  /* window / toolbars */
+  --toolbox-background-color: var(--o-bg) !important;
+  --toolbox-background-color-inactive: var(--o-bg) !important;
+  --toolbox-text-color: var(--o-ink) !important;
+  --toolbox-text-color-inactive: var(--o-ink2) !important;
+  --lwt-accent-color: var(--o-bg) !important;
+  --toolbar-background-color: var(--o-face) !important;
+  --toolbar-text-color: var(--o-ink) !important;
+  --chrome-content-separator-color: var(--o-line) !important;
+  --tabs-navbar-separator-color: var(--o-line) !important;
+  --focus-outline-color: var(--o-accent) !important;
+  --color-accent-primary: var(--o-accent) !important;
+  --link-color: var(--o-accent) !important;
+
+  /* toolbar buttons */
+  --toolbarbutton-border-radius: 0px !important;
+  --toolbarbutton-background-color-hover: var(--o-hover) !important;
+  --toolbarbutton-background-color-active: var(--o-select) !important;
+  --toolbarbutton-icon-fill: var(--o-ink) !important;
+  --toolbarbutton-icon-fill-attention: var(--o-accent) !important;
+
+  /* tabs */
+  --tab-border-radius: 0px !important;
+  --tab-background-color-hover: var(--o-hover) !important;
+  --tab-background-color-selected: var(--o-face) !important;
+  --tab-text-color-selected: var(--o-ink) !important;
+  --tab-box-shadow-selected: none !important;
+  --tab-border-color: transparent !important;
+  --tab-border-color-hover: transparent !important;
+  --tab-border-color-selected: transparent !important;
+  --tab-icon-fill-loading: var(--o-accent) !important;
+  --tab-attention-dot-color: var(--o-warm) !important;
+
+  /* address bar */
+  --toolbar-field-background-color: var(--o-bg) !important;
+  --toolbar-field-background-color-focus: var(--o-bg) !important;
+  --toolbar-field-text-color: var(--o-ink) !important;
+  --toolbar-field-text-color-focus: var(--o-ink) !important;
+  --toolbar-field-border-color: var(--o-line) !important;
+  --toolbar-field-border-color-focus: var(--o-accent) !important;
+  --urlbar-background-color: var(--o-bg) !important;
+  --urlbar-background-color-focus: var(--o-face) !important;
+  --urlbar-border-radius: 0px !important;
+  --urlbar-inner-border-radius: 0px !important;
+  --urlbar-box-background-color: transparent !important;
+  --urlbar-box-background-color-hover: var(--o-hover) !important;
+  --urlbar-box-background-color-active: var(--o-select) !important;
+  --urlbar-box-background-color-focus: transparent !important;
+  --urlbar-box-text-color: var(--o-ink2) !important;
+  --urlbar-box-text-color-hover: var(--o-ink) !important;
+
+  /* address bar suggestions */
+  --urlbarview-border-radius: 0px !important;
+  --urlbarview-background-color-hover: var(--o-hover) !important;
+  --urlbarview-background-color-selected: var(--o-select) !important;
+  --urlbarview-text-color-selected: var(--o-ink) !important;
+  --urlbarview-text-color-secondary: var(--o-ink2) !important;
+  --urlbarview-text-color-action: var(--o-accent) !important;
+  --urlbarview-separator-color: var(--o-line) !important;
+  --urlbarview-action-button-background-color-hover: var(--o-hover) !important;
+  --urlbarview-result-button-selected-background-color: var(--o-accent) !important;
+  --urlbarview-result-button-selected-color: var(--o-on-accent) !important;
+
+  /* menus and panels */
+  --panel-background-color: var(--o-face) !important;
+  --panel-text-color: var(--o-ink) !important;
+  --panel-border-color: var(--o-line) !important;
+  --panel-border-radius: 0px !important;
+  --panel-separator-color: var(--o-line) !important;
+  --panel-menuitem-border-radius: 0px !important;
+  --menuitem-border-radius: 0px !important;
+  --arrowpanel-background: var(--o-face) !important;
+  --arrowpanel-color: var(--o-ink) !important;
+  --arrowpanel-border-color: var(--o-line) !important;
+  --arrowpanel-border-radius: 0px !important;
+  --panel-item-hover-bgcolor: var(--o-hover) !important;
+  --panel-item-active-bgcolor: var(--o-select) !important;
+
+  /* buttons inside panels (downloads, extensions, permission prompts) */
+  --button-border-radius: 0px !important;
+  --button-background-color: var(--o-hover) !important;
+  --button-background-color-hover: var(--o-select) !important;
+  --button-text-color: var(--o-ink) !important;
+  --button-background-color-primary: var(--o-accent) !important;
+  --button-background-color-primary-hover: var(--o-accent) !important;
+  --button-text-color-primary: var(--o-on-accent) !important;
+  --button-background-color-ghost-hover: var(--o-hover) !important;
+
+  /* sidebar */
+  --sidebar-background-color: var(--o-bg) !important;
+  --sidebar-text-color: var(--o-ink) !important;
+  --sidebar-border-color: var(--o-line) !important;
+
+  /* the shared design-system tokens used all over the newer UI */
+  --border-radius-small: 0px !important;
+  --border-radius-medium: 0px !important;
+  --border-radius-large: 0px !important;
+  --border-radius-circle: 0px !important;
+  --background-color-canvas: var(--o-bg) !important;
+  --background-color-box: var(--o-face) !important;
+  --text-color: var(--o-ink) !important;
+  --text-color-deemphasized: var(--o-ink2) !important;
+  --border-color: var(--o-line) !important;
+}
+
+/* ---------------------------------------------------------------- type */
+#navigator-toolbox, menupopup, panel, #sidebar-box, sidebar-main {
+  font-family: var(--o-sans) !important;
+}
+
+/* ---------------------------------------------------------------- window */
+#navigator-toolbox {
+  background-color: var(--o-bg) !important;
+  border-bottom: 1px solid var(--o-line) !important;
+}
+#nav-bar {
+  background-color: var(--o-face) !important;
+  border-top: none !important;
+  box-shadow: none !important;
+  /* thin accent rule under the toolbar, fading out like the Futist bar's header lines */
+  background-image: linear-gradient(90deg, var(--o-accent), transparent 38%) !important;
+  background-size: 100% 1px !important;
+  background-repeat: no-repeat !important;
+  background-position: bottom !important;
+}
+#PersonalToolbar { background-color: var(--o-face) !important; }
+
+/* ---------------------------------------------------------------- tabs */
+.tabbrowser-tab {
+  --tab-label-mask-size: 1.5em !important;
+}
+.tab-background {
+  border-radius: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  /* slanted tab: leans like the Futist tiles */
+  clip-path: polygon(var(--o-lean) 0, 100% 0, calc(100% - var(--o-lean)) 100%, 0 100%);
+  transition: background-color var(--o-fast) var(--o-ease) !important;
+}
+/* selected tab: face colour + the slanted accent block on the left (like a selected launcher row).
+   Longhands only, no !important on background-position, so the loading sweep below can animate it. */
+.tab-background:is([selected], [multiselected]) {
+  background-color: var(--o-face) !important;
+  background-image: linear-gradient(105deg, var(--o-accent) 0 11px, transparent 11px) !important;
+  background-repeat: no-repeat !important;
+}
+.tab-background[multiselected]:not([selected]) {
+  background-color: var(--o-select) !important;
+  background-image: linear-gradient(105deg, var(--o-ink2) 0 11px, transparent 11px) !important;
+}
+.tab-content { padding-inline-start: 16px !important; }
+.tab-label {
+  font-family: var(--o-cond) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: var(--o-ink2);
+}
+.tabbrowser-tab:hover .tab-label { color: var(--o-ink); }
+.tabbrowser-tab[selected] .tab-label { color: var(--o-ink) !important; }
+/* loading: a thin accent sweep along the bottom of the tab */
+.tabbrowser-tab[busy] .tab-background {
+  background-image: linear-gradient(90deg, transparent, var(--o-accent), transparent) !important;
+  background-size: 40% 2px !important;
+  background-repeat: no-repeat !important;
+  background-position: -70% 100%;
+  animation: futist-tab-load 1.1s linear infinite;
+}
+@keyframes futist-tab-load {
+  to { background-position: 170% 100%; }
+}
+.tabbrowser-tab[busy] .tab-background[selected] {
+  background-image:
+    linear-gradient(105deg, var(--o-accent) 0 11px, transparent 11px),
+    linear-gradient(90deg, transparent, var(--o-accent), transparent) !important;
+  background-size: 100% 100%, 40% 2px !important;
+  background-position: 0 0, -70% 100%;
+  animation-name: futist-tab-load-sel;
+}
+@keyframes futist-tab-load-sel {
+  to { background-position: 0 0, 170% 100%; }
+}
+/* a new tab slides in from the left (the tab's own width animation still runs) */
+.tabbrowser-tab[fadein]:not([pinned]) > .tab-stack > .tab-content {
+  animation: futist-tab-in var(--o-base) var(--o-ease);
+}
+@keyframes futist-tab-in {
+  from { opacity: 0; transform: translateX(-10px); }
+}
+/* pinned tabs and tab groups keep their shapes but lose rounding */
+.tab-group-label { border-radius: 0 !important; font-family: var(--o-mono) !important; letter-spacing: 0.08em; }
+
+/* ---------------------------------------------------------------- buttons
+ * One button style for the whole window (tab strip, toolbar, address bar, bookmarks, sidebar,
+ * find bar, window buttons): nothing at rest; on hover a slanted block like the Futist tiles;
+ * pressed / open / checked a deeper block; close buttons light up red.
+ * The slanted block is a gradient, not a clip-path, so badges on extension icons aren't cut off.
+ * --o-btn is animatable (registered below), so the block fades in over 120 ms.
+ */
+@property --o-btn {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+:root {
+  /* Firefox's own hover fills off; the gradient below draws them */
+  --toolbarbutton-background-color-hover: transparent !important;
+  --toolbarbutton-background-color-active: transparent !important;
+  --urlbar-box-background-color-hover: transparent !important;
+  --urlbar-box-background-color-active: transparent !important;
+  --tab-close-button-background-color-hover: transparent !important;
+}
+/* the painted part of each kind of button */
+toolbar toolbarbutton:not(.titlebar-button) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack),
+toolbarbutton.bookmark-item,
+toolbarbutton.toolbarbutton-1:has(> .toolbarbutton-text:not([hidden])) > .toolbarbutton-text,
+.tab-close-button,
+#identity-box > box, .identity-box-button, #tracking-protection-icon-container,
+#identity-permission-box, .urlbar-page-action, #star-button-box, .urlbar-go-button,
+#urlbar-zoom-button, #reader-mode-button, #translations-button, #picture-in-picture-button {
+  --o-btn: transparent;
+  /* where the slanted sides start along the 105deg gradient: 0.259 x the button's height
+     gives sides that lean 15deg and touch the corners (8px for the 32px toolbar buttons) */
+  --o-a: 8px;
+  background-color: transparent !important;
+  background-image: linear-gradient(105deg,
+      transparent var(--o-a), var(--o-btn) var(--o-a),
+      var(--o-btn) calc(100% - var(--o-a)), transparent calc(100% - var(--o-a))) !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  transition: --o-btn var(--o-fast) var(--o-ease), transform var(--o-fast) var(--o-ease), color var(--o-fast) var(--o-ease) !important;
+}
+/* hover */
+toolbar toolbarbutton:not(.titlebar-button):not([disabled]):hover > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack),
+toolbarbutton.bookmark-item:hover,
+toolbarbutton.toolbarbutton-1:not([disabled]):hover > .toolbarbutton-text,
+#identity-box > box:hover, .identity-box-button:hover, #tracking-protection-icon-container:hover,
+#identity-permission-box:hover, .urlbar-page-action:hover, #star-button-box:hover, .urlbar-go-button:hover,
+#urlbar-zoom-button:hover {
+  --o-btn: var(--o-hover);
+}
+/* pressed, open (menu showing), checked (toggled on) */
+toolbar toolbarbutton:not(.titlebar-button):not([disabled]):is(:hover:active, [open], [checked]) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack),
+toolbarbutton.bookmark-item:is(:hover:active, [open]),
+toolbarbutton.toolbarbutton-1:not([disabled]):is(:hover:active, [open], [checked]) > .toolbarbutton-text,
+:is(#identity-box > box, .identity-box-button, #tracking-protection-icon-container, #identity-permission-box,
+    .urlbar-page-action, #star-button-box):is(:hover:active, [open]) {
+  --o-btn: var(--o-select);
+}
+toolbar toolbarbutton:not(.titlebar-button):not([disabled]):hover:active > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack),
+.urlbar-page-action:hover:active, .identity-box-button:hover:active {
+  transform: scale(0.96);
+}
+/* toggled-on buttons (sidebar open, reader mode, …) show the icon in the accent colour */
+toolbar toolbarbutton:is([checked], [open]) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  fill: var(--o-accent) !important;
+}
+/* close buttons: red, like the session menu's danger tiles */
+.tab-close-button:hover {
+  --o-btn: var(--o-error) !important;
+  color: var(--o-bg) !important;
+  fill: var(--o-bg) !important;
+}
+
+/* window buttons: their icon is a GTK background image, so the slanted block is painted on the
+   button itself as a 40x32 tile centred behind the icon */
+.titlebar-button {
+  --o-btn: transparent;
+  --o-a: 8px;
+  /* 24px icon + 2 x 8px = 40px, exactly the painted tile, so its slanted ends aren't cut off */
+  padding-inline: 8px !important;
+  background-image: linear-gradient(105deg,
+      transparent var(--o-a), var(--o-btn) var(--o-a),
+      var(--o-btn) calc(100% - var(--o-a)), transparent calc(100% - var(--o-a))) !important;
+  background-size: 40px 32px !important;   /* same size and lean as the other toolbar buttons */
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  transition: --o-btn var(--o-fast) var(--o-ease) !important;
+}
+.titlebar-button > .toolbarbutton-icon {
+  background-color: transparent !important;
+  border-radius: 0 !important;
+  color: var(--o-ink2);
+  transition: color var(--o-fast) var(--o-ease), transform var(--o-fast) var(--o-ease) !important;
+}
+.titlebar-button:hover { --o-btn: var(--o-hover); }
+.titlebar-button:hover > .toolbarbutton-icon { color: var(--o-ink); }
+.titlebar-button:hover:active { --o-btn: var(--o-select); }
+.titlebar-button:hover:active > .toolbarbutton-icon { transform: scale(0.96); }
+.titlebar-close:hover { --o-btn: var(--o-error) !important; }
+.titlebar-close:hover > .toolbarbutton-icon { color: var(--o-bg) !important; }
+.titlebar-buttonbox-container { margin-inline-end: 4px; }
+
+/* smaller buttons get a smaller lean */
+:is(#identity-box > box, .identity-box-button, #tracking-protection-icon-container, #identity-permission-box,
+    .urlbar-page-action, #star-button-box, .urlbar-go-button, #urlbar-zoom-button) { --o-a: 6px; }
+#urlbar-zoom-button { font-family: var(--o-mono) !important; }
+.tab-close-button { --o-a: 5px; width: 24px !important; padding-inline: 5px !important; }
+
+/* extension badges (uBlock's count etc.): a square Futist tag */
+.toolbarbutton-badge {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background-color: var(--o-accent) !important;
+  color: var(--o-on-accent) !important;
+  font-family: var(--o-mono) !important;
+  font-weight: 700 !important;
+  font-size: 9px !important;
+  padding: 0 3px !important;
+  clip-path: polygon(2px 0, 100% 0, calc(100% - 2px) 100%, 0 100%);
+}
+
+/* bookmarks toolbar: mono labels, slanted blocks */
+toolbarbutton.bookmark-item {
+  padding-inline: 10px !important;
+  --o-a: 6px;
+}
+toolbarbutton.bookmark-item > .toolbarbutton-text {
+  font-family: var(--o-cond) !important;
+  font-weight: 700 !important;
+  font-size: 12.5px !important;
+}
+toolbarbutton.bookmark-item > .toolbarbutton-icon { background-image: none !important; }
+#PersonalToolbar { border-bottom: 1px solid var(--o-line) !important; }
+
+/* buttons in the tab strip (new tab, list all tabs, Firefox View, scroll arrows) */
+#TabsToolbar toolbarbutton > .toolbarbutton-icon { color: var(--o-ink2); }
+#TabsToolbar toolbarbutton:hover > .toolbarbutton-icon { color: var(--o-ink); }
+#scrollbutton-up, #scrollbutton-down { border-radius: 0 !important; }
+
+/* tab sound / mute and the overlay icon on pinned tabs: square instead of round */
+.tab-icon-overlay, .tab-audio-button, .tab-sharing-icon-overlay {
+  border-radius: 0 !important;
+}
+.tab-icon-overlay:is([soundplaying], [muted], [activemedia-blocked]),
+.tab-audio-button { --button-background-color-ghost-hover: var(--o-hover) !important; }
+
+/* tab hover preview card */
+#tab-preview-panel {
+  --panel-border-radius: 0px !important;
+  --panel-background-color: var(--o-face) !important;
+  --panel-border-color: var(--o-line) !important;
+}
+#tab-preview-panel .tab-preview-title { font-family: var(--o-cond) !important; font-weight: 700 !important; }
+#tab-preview-panel .tab-preview-uri { font-family: var(--o-mono) !important; font-size: 11px !important; color: var(--o-accent) !important; }
+#tab-preview-panel .tab-preview-thumbnail-container { border-radius: 0 !important; }
+
+/* tooltips */
+tooltip {
+  appearance: none !important;
+  background-color: var(--o-face) !important;
+  color: var(--o-ink) !important;
+  border: 1px solid var(--o-line) !important;
+  border-radius: 0 !important;
+  padding: 3px 8px !important;
+  font-family: var(--o-sans) !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+
+/* ---------------------------------------------------------------- address bar */
+.urlbar-background {
+  border-radius: 0 !important;
+  border: 1px solid var(--o-line) !important;
+  box-shadow: none !important;
+  transition: border-color var(--o-fast) var(--o-ease), background-color var(--o-fast) var(--o-ease) !important;
+}
+.urlbar[focused] > .urlbar-background {
+  outline: none !important;
+  border-color: var(--o-accent) !important;
+  /* accent block on the left edge, like a focused Futist field */
+  background-image: linear-gradient(105deg, var(--o-accent) 0 5px, transparent 5px) !important;
+  background-repeat: no-repeat !important;
+}
+.urlbar[open] > .urlbar-background {
+  border-color: var(--o-line) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+}
+.urlbar-input {
+  font-family: var(--o-mono) !important;
+  font-size: 13px !important;
+}
+.urlbar-input::placeholder { color: var(--o-ink2) !important; opacity: 1 !important; }
+/* the HUD prompt in front of the address */
+.urlbar-input-container::before {
+  content: "\25B8";
+  align-self: center;
+  margin-inline: 6px 0;
+  color: var(--o-ink2);
+  font-family: var(--o-mono);
+  font-weight: 700;
+  font-size: 13px;
+}
+/* the prompt lights up while you type, like the launcher's */
+.urlbar[focused] .urlbar-input-container::before { color: var(--o-accent); }
+.identity-box-button, #tracking-protection-icon-container, .urlbar-page-action, .urlbar-go-button {
+  border-radius: 0 !important;
+}
+
+/* suggestions dropdown: launcher-style rows */
+.urlbarView {
+  font-family: var(--o-sans) !important;
+}
+.urlbarView-row {
+  border-radius: 0 !important;
+}
+.urlbarView-row[selected] {
+  box-shadow: inset 4px 0 0 var(--o-accent) !important;
+}
+.urlbarView-url, .urlbarView-action, .urlbarView-tags {
+  font-family: var(--o-mono) !important;
+  font-size: 11px !important;
+}
+.urlbarView-url { color: var(--o-accent) !important; }
+.urlbarView-row[selected] .urlbarView-url { color: var(--o-accent) !important; }
+.urlbarView-row-inner, .urlbarView-button { border-radius: 0 !important; }
+.search-one-offs .searchbar-engine-one-off-item { border-radius: 0 !important; }
+.urlbarView[showresults] {
+  animation: futist-drop var(--o-quick) var(--o-ease);
+}
+@keyframes futist-drop {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+/* ---------------------------------------------------------------- menus and panels */
+menupopup, panel {
+  --panel-border-radius: 0px !important;
+  --panel-shadow-margin: 4px;
+}
+menupopup::part(content), panel::part(content) {
+  border-radius: 0 !important;
+}
+menupopup > menuitem, menupopup > menu {
+  border-radius: 0 !important;
+  font-size: 13px !important;
+  transition: background-color var(--o-fast) var(--o-ease);
+}
+menupopup > :is(menuitem, menu)[_moz-menuactive]:not([disabled]) {
+  background-color: var(--o-hover) !important;
+  color: var(--o-ink) !important;
+  box-shadow: inset 3px 0 0 var(--o-accent) !important;
+}
+menupopup > menuseparator {
+  border-color: var(--o-line) !important;
+}
+menupopup > menucaption, .panel-header > h1 {
+  font-family: var(--o-mono) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 700;
+  font-size: 11px !important;
+}
+.subviewbutton, .panel-button, .toolbaritem-combined-buttons > .subviewbutton {
+  border-radius: 0 !important;
+}
+.subviewbutton:not([disabled]):hover {
+  box-shadow: inset 3px 0 0 var(--o-accent) !important;
+}
+button, .footer-button, .panel-footer > button, .popup-notification-primary-button,
+.popup-notification-secondary-button {
+  border-radius: 0 !important;
+}
+
+/* panel sub-pages (History, Bookmarks…): header in mono caps, back button square */
+.subviewbutton-back { border-radius: 0 !important; }
+.panel-header { border-bottom: 1px solid var(--o-line); }
+/* permission and add-on prompts: primary button in the accent block */
+.popup-notification-primary-button, .panel-footer > button[default], button.primary, moz-button[type="primary"] {
+  background-color: var(--o-accent) !important;
+  color: var(--o-on-accent) !important;
+  border-radius: 0 !important;
+}
+#fullscreen-warning, #pointerlock-warning { border-radius: 0 !important; border-color: var(--o-accent) !important; }
+/* the download button's progress bar */
+#downloads-indicator-progress-inner { background: var(--o-accent) !important; }
+
+/* ---------------------------------------------------------------- sidebar */
+#sidebar-box, #sidebar-header, sidebar-main { background-color: var(--o-bg) !important; }
+#sidebar-splitter { border-color: var(--o-line) !important; background: var(--o-line) !important; width: 1px !important; }
+
+/* ---------------------------------------------------------------- find bar / notifications */
+findbar {
+  background: var(--o-face) !important;
+  border-top: 1px solid var(--o-line) !important;
+  font-family: var(--o-sans) !important;
+}
+.findbar-textbox {
+  border-radius: 0 !important;
+  font-family: var(--o-mono) !important;
+  background-color: var(--o-bg) !important;
+  border: 1px solid var(--o-line) !important;
+}
+.findbar-textbox:focus { border-color: var(--o-accent) !important; outline: none !important; }
+notification-message, .notificationbox-stack notification-message {
+  border-radius: 0 !important;
+}
+
+/* ---------------------------------------------------------------- content edge */
+#tabbrowser-tabbox, #tabbrowser-tabpanels { background-color: var(--o-bg) !important; }
+.browserStack > browser { border-radius: 0 !important; }
+
+/* ---------------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .tabbrowser-tab[fadein] > .tab-stack > .tab-content,
+  .urlbarView[showresults],
+  .tabbrowser-tab[busy] .tab-background { animation: none !important; }
+}

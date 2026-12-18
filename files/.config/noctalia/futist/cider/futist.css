@@ -1,0 +1,274 @@
+/* FUTIST // Cider
+ * Futist shapes, type and colours for Cider (Settings > Appearance custom CSS, or visual.customCSS
+ * in spa-config.yml; install.sh puts it there). Colours come from cider-colors.css, generated from
+ * the active Noctalia colour scheme by futist/colors/resolve.py; install.sh puts them in front of this
+ * file (dark by default, light when Cider is in light mode, body.body--light).
+ */
+
+/* ------------------------------------------------------------------ palette */
+:root, body {
+  --o-mono: "IBM Plex Mono", monospace;
+  --o-sans: "IBM Plex Sans", sans-serif;
+  --o-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  --o-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* ------------------------------------------------------------------ Cider's own variables */
+:root, body, body.body--dark, body.body--light {
+  --musicKeyColor: var(--o-accent) !important;
+  --keyColor: var(--o-accent) !important;
+  --q-primary: var(--o-accent) !important;
+  --genericBorderRadius: 0px !important;
+  --qDark: var(--o-bg) !important;
+  --qDarkPage: var(--o-bg) !important;
+  --outlineColor: var(--o-line) !important;
+  --vibrantDivider: var(--o-line) !important;
+  --tracklistHoverColor: var(--o-hover) !important;
+  --systemPrimary: var(--o-ink) !important;
+  --textDefault: var(--o-ink) !important;
+}
+
+/* ------------------------------------------------------------------ type */
+body, .q-item, .q-btn, .q-field, .q-menu, .q-tab, input, textarea {
+  font-family: var(--o-sans) !important;
+}
+h1, h2, h3, .text-h1, .text-h2, .text-h3, .text-h4, .text-h5, .text-h6,
+[class*="header-title"], [class*="page-title"], .shelf-title, .results-header {
+  font-family: var(--o-cond) !important;
+  font-weight: 700 !important;
+  font-style: italic;
+}
+time, [class*="time"], [class*="duration"], [sfc-name=AMProgressWidget], kbd, code {
+  font-family: var(--o-mono) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ square everything, like the panels */
+*, *::before, *::after {
+  border-radius: 0 !important;
+}
+
+/* ------------------------------------------------------------------ surfaces */
+body, .q-page-container, .q-layout, .q-page {
+  background-color: var(--o-bg) !important;
+}
+.q-drawer, .ns-sidebar, .q-header, .q-footer, .win-titlebar, .mv-titlebar {
+  background-color: var(--o-face) !important;
+  box-shadow: none !important;
+}
+.ns-sidebar--left, .q-drawer--left { border-right: 1px solid var(--o-line) !important; }
+.ns-sidebar--right, .q-drawer--right { border-left: 1px solid var(--o-line) !important; }
+.q-header { border-bottom: 1px solid var(--o-line) !important; }
+.q-footer { border-top: 1px solid var(--o-line) !important; }
+.q-card, .q-menu, .q-dialog__inner > div {
+  background-color: var(--o-face) !important;
+  border: 1px solid var(--o-line) !important;
+  box-shadow: none !important;
+}
+/* the one soft shadow: under things that float over the page */
+.q-menu { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important; }
+.q-tooltip {
+  color: var(--o-ink) !important;
+  font-size: 12px !important;
+}
+
+/* ------------------------------------------------------------------ navigation and lists */
+.q-item {
+  transition: background-color 120ms var(--o-ease), box-shadow 120ms var(--o-ease) !important;
+}
+.q-item:hover, .q-item--clickable:hover {
+  background-color: var(--o-hover) !important;
+}
+.q-item--active, .q-router-link--active, .router-link-exact-active.q-item {
+  background-color: var(--o-select) !important;
+  color: var(--o-ink) !important;
+}
+.q-menu .q-item--clickable:hover {
+  color: var(--o-ink) !important;
+}
+.q-item__label--header, .q-list--dense .q-item__label--header, .q-item__label--caption {
+  font-family: var(--o-mono) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+}
+.q-tab--active { color: var(--o-ink) !important; }
+.q-tab__indicator { background: var(--o-accent) !important; height: 2px !important; }
+
+/* ------------------------------------------------------------------ buttons */
+.q-btn {
+  transition: background-color 120ms var(--o-ease), transform 120ms var(--o-ease) !important;
+}
+.q-btn:active { transform: scale(0.96); }
+.q-btn.bg-primary, .q-btn--unelevated.bg-primary, .q-btn[class*="bg-primary"] {
+  color: var(--o-on-accent) !important;
+}
+.q-focus-helper { border-radius: 0 !important; }
+/* outline buttons: Quasar draws the outline on ::before, which the slant would cut; use a fill */
+.q-btn--outline::before { border: none !important; }
+.q-btn--outline { background-color: var(--o-hover) !important; }
+
+/* ------------------------------------------------------------------ fields (search) */
+.q-field__control, [sfc-name=HeaderSearch] input, [sfc-name=HeaderSearch] .q-field__control {
+  background-color: var(--o-bg) !important;
+  box-shadow: inset 0 0 0 1px var(--o-line) !important;
+}
+.q-field--focused .q-field__control, [sfc-name=HeaderSearch]:focus-within .q-field__control {
+  box-shadow: inset 0 -2px 0 var(--o-accent) !important;
+}
+.q-field__control::before, .q-field__control::after { border: none !important; }
+.q-field__native, .q-field__input { font-family: var(--o-mono) !important; }
+
+/* ------------------------------------------------------------------ player: progress and volume */
+/* Cider paints the played part with --progressColor (grey/white by default) */
+[sfc-name=AMProgressBar] input[type=range], [sfc-name=AMVolumeSlider] input[type=range],
+[sfc-name=AMProgressWidget] input[type=range], .overlay-progress-bar, input[type=range] {
+  --progressColor: var(--o-accent) !important;
+}
+[sfc-name=AMProgressBar] input[type=range]::-webkit-slider-thumb,
+[sfc-name=AMVolumeSlider] input[type=range]::-webkit-slider-thumb,
+[sfc-name=AMProgressWidget] input[type=range]::-webkit-slider-thumb {
+  background: var(--o-accent) !important;
+  width: 6px !important;
+  box-shadow: none !important;
+}
+/* the mini player's bar paints its played part as a fill colour, not with --progressColor */
+.overlay-progress-bar {
+  background-color: var(--o-accent) !important;
+}
+/* sidebar group headers (Apple Music, Library, Playlists): mono caps like the Futist panel sections */
+.sidebar-label {
+  font-family: var(--o-mono) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 700 !important;
+  font-size: 10px !important;
+  white-space: nowrap;
+  color: var(--o-ink2) !important;
+}
+.q-slider__track { background: var(--o-line) !important; }
+.q-slider__selection, .q-linear-progress__model { background: var(--o-accent) !important; }
+.q-slider__thumb { color: var(--o-accent) !important; }
+.q-toggle__track { opacity: 1 !important; background: var(--o-line) !important; }
+.q-toggle__inner--truthy .q-toggle__track { background: var(--o-accent) !important; }
+.q-toggle__thumb::after { box-shadow: none !important; }
+
+/* ------------------------------------------------------------------ track lists */
+[sfc-name=Playlist] .q-item:hover, [class*="tracklist"] [class*="row"]:hover {
+  background-color: var(--o-hover) !important;
+}
+[class*="playing"] [class*="title"], .q-item--active [class*="title"] { color: var(--o-accent) !important; }
+
+/* "rich" shelves (a featured playlist or album with its tracks beside the artwork) paint themselves in
+   the artwork's colours, and for some artwork Cider sets the text to the background colour (cyan on cyan).
+   Futist colours instead; the artwork still fades in from the right. */
+.rich-album-grid-details {
+  --bgColor: var(--o-face) !important;
+  --textColor: var(--o-ink) !important;
+  --textColor2: var(--o-ink2) !important;
+  --textColor3: var(--o-line) !important;
+  background: var(--o-face) !important;
+  color: var(--o-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--o-line) !important;
+}
+
+/* ------------------------------------------------------------------ selection, scrollbars, motion */
+::selection { background: color-mix(in srgb, var(--o-accent) 40%, transparent); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--o-line); }
+::-webkit-scrollbar-thumb:hover { background: var(--o-ink2); }
+::-webkit-scrollbar-track { background: transparent; }
+.q-menu { animation: futist-drop 160ms var(--o-ease); }
+@keyframes futist-drop { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .q-menu { animation: none; } }
+
+/* ------------------------------------------------------------------ slant: the launcher / control center blocks
+ * Parallelogram blocks (top edge shifted right, bottom edge left) on the things you point at:
+ * sidebar items, buttons, menu rows, the search field, the now-playing box, tooltips, the progress track.
+ */
+:root { --o-cut: 8px; }
+.sidebar_nav-btn, .sidebar_nav-btn .nav-button-content,
+.q-btn, .chrome-button,
+.q-menu .q-item, .q-item--active, .q-router-link--active,
+.q-field__control, .q-tooltip,
+.player:has(.lcd-info),
+.overlay-progress-track {
+  clip-path: polygon(var(--o-cut) 0, 100% 0, calc(100% - var(--o-cut)) 100%, 0 100%) !important;
+}
+.overlay-progress-track { --o-cut: 4px; }
+.q-tooltip, .player:has(.lcd-info) { --o-cut: 12px; }
+.q-tooltip { padding-inline: 18px !important; }
+
+/* slanted blocks carry their state as a fill, so drop the straight side bars used on square items */
+.q-item--active, .q-router-link--active, .q-menu .q-item--clickable:hover, .q-tooltip {
+  box-shadow: none !important;
+}
+.q-menu .q-item--clickable:hover { background-color: var(--o-select) !important; }
+.q-tooltip { background-color: var(--o-select) !important; border: none !important; }
+
+/* buttons: no resting box, a slanted block on hover, accent when pressed or on */
+.chrome-button:hover, .q-btn--flat:hover, .q-btn--round:hover {
+  background-color: var(--o-hover) !important;
+}
+.chrome-button:active, .q-btn--flat:active { background-color: var(--o-select) !important; }
+
+/* search field: slanted block, accent underline when focused (side lines would be cut by the slant) */
+.q-field__control, [sfc-name=HeaderSearch] .q-field__control {
+  box-shadow: none !important;
+  background-color: var(--o-hover) !important;
+}
+.q-field--focused .q-field__control, [sfc-name=HeaderSearch]:focus-within .q-field__control {
+  box-shadow: inset 0 -2px 0 var(--o-accent) !important;
+}
+
+/* ------------------------------------------------------------------ player bar and toolbar (real class names from the running app) */
+/* progress: accent fill and cursor, slanted ends on the track */
+.progress-current, .progress-cursor { background-color: var(--o-accent) !important; }
+.progress-cursor { box-shadow: none !important; width: 3px !important; }
+.progress-background { background-color: var(--o-line) !important; }
+.progress-bar-content {
+  --o-cut: 4px;
+  clip-path: polygon(var(--o-cut) 0, 100% 0, calc(100% - var(--o-cut)) 100%, 0 100%);
+}
+/* the floating player: one slanted Futist block */
+.ns-bottom-toolbar_floating {
+  --o-cut: 22px;
+  background-color: var(--o-face) !important;
+  box-shadow: none !important;
+  clip-path: polygon(var(--o-cut) 0, 100% 0, calc(100% - var(--o-cut)) 100%, 0 100%);
+}
+.ns-bottom-toolbar_floating .player {
+  background-color: var(--o-bg) !important;
+  box-shadow: none !important;
+}
+/* toolbar button groups: slanted blocks instead of rounded pills */
+.chrome-button-group {
+  --o-cut: 10px;
+  background-color: var(--o-hover) !important;
+  box-shadow: none !important;
+  padding-inline: 6px !important;
+  clip-path: polygon(var(--o-cut) 0, 100% 0, calc(100% - var(--o-cut)) 100%, 0 100%);
+}
+.chrome-button-group .chrome-button:hover { background-color: var(--o-select) !important; }
+.ns-bottom-toolbar_floating .blur-surface {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+.ns-bottom-toolbar_floating .player-border { display: none !important; }
+
+/* sidebar search: slanted block, accent underline while typing */
+.search-box_container {
+  --o-cut: 8px;
+  box-shadow: none !important;
+  clip-path: polygon(var(--o-cut) 0, 100% 0, calc(100% - var(--o-cut)) 100%, 0 100%);
+}
+.search-box_container .search-box {
+  background-color: var(--o-hover) !important;
+  padding-left: 14px !important;
+  font-family: var(--o-mono) !important;
+}
+.search-box_container:focus-within .search-box {
+  box-shadow: inset 0 -2px 0 var(--o-accent) !important;
+}

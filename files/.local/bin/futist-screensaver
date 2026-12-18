@@ -1,0 +1,12 @@
+#!/bin/sh
+# Futist screensaver control: start | stop | preview
+# Noctalia's idle "screensaver" behaviour calls start (after 10 min) and stop (on activity).
+PIDFILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/futist-screensaver.pid"
+SAVER="$HOME/.config/noctalia/futist/screensaver/futist-screensaver.py"
+LOG="$HOME/.cache/futist-screensaver.log"
+case "$1" in
+    start)   FUTIST_IDLE_BASE=600 setsid -f python3 "$SAVER" >>"$LOG" 2>&1 ;;
+    preview) FUTIST_IDLE_BASE=0 setsid -f python3 "$SAVER" >>"$LOG" 2>&1 ;;
+    stop)    [ -f "$PIDFILE" ] && kill "$(cat "$PIDFILE")" 2>/dev/null; true ;;
+    *)       echo "usage: futist-screensaver start|stop|preview" >&2; exit 1 ;;
+esac

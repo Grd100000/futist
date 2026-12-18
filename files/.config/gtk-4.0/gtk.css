@@ -1,0 +1,5 @@
+@import url("noctalia.css");
+/* Futist marker colour for this scheme and mode (futist/colors/resolve.py) */
+@import url("file://@HOME@/.local/state/futist/gtk-colors.css");
+/* Futist shapes and type on top of Noctalia colours */
+@import url("file://@HOME@/.config/noctalia/futist/gtk/gtk4.css");

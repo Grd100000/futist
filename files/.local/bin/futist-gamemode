@@ -1,0 +1,7 @@
+#!/bin/sh
+# futist-gamemode toggle | status   (the service does the work; see ~/.config/noctalia/futist/gamemode)
+case "$1" in
+  toggle) systemctl --user kill -s USR1 futist-gamemode.service ;;
+  status) [ -e "$XDG_RUNTIME_DIR/futist-game" ] && echo on || echo off ;;
+  *) echo "usage: futist-gamemode toggle|status" ;;
+esac

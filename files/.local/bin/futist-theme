@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Futist themes: list them, apply one, keep a list of selected themes and cycle through it.
+
+  futist-theme list            JSON for the THEMES panel: every palette, the active one, the selection
+  futist-theme set NAME        apply a palette (Noctalia custom palette by file name)
+  futist-theme toggle NAME     add NAME to the selected themes, or take it out
+  futist-theme next | prev     apply the next / previous selected theme (SUPER+ALT+T, +SHIFT)
+
+Palettes: ~/.config/noctalia/palettes/*.json. Selection, in the order picked:
+~/.config/noctalia/futist/colors/selected.json. Panel: quickshell/futist-bar/ThemePicker.qml.
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+PALETTES = HOME / ".config/noctalia/palettes"
+SELECTED = Path(os.environ.get("FUTIST_THEMES_SELECTED") or HOME / ".config/noctalia/futist/colors/selected.json")
+STATE = HOME / ".local/state/futist/palette.json"
+GENERATOR = HOME / ".config/noctalia/futist/colors/make-palettes.py"
+KEYS = ("surface", "surface_container", "outline_variant", "on_surface", "on_surface_variant",
+        "primary", "on_primary", "secondary", "tertiary", "error", "warm")
+
+
+def noctalia(*args):
+    try:
+        return subprocess.run(["noctalia", "msg", *args], capture_output=True, text=True, timeout=4).stdout.strip()
+    except Exception:
+        return ""
+
+
+def order():
+    """Futist first, then the generator's order (the sets as they were made), then anything else."""
+    names = ["Futist"]
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("make_palettes", GENERATOR)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        names += [f"Futist-{n}" for n in mod.THEMES]
+    except Exception:
+        pass
+    return names
+
+
+def themes():
+    known = order()
+    files = sorted(PALETTES.glob("*.json"), key=lambda f: (known.index(f.stem) if f.stem in known else 999, f.stem))
+    out = []
+    for f in files:
+        try:
+            p = json.loads(f.read_text())
+        except Exception:
+            continue
+        note = p.get("_", "")
+        note = note.split(": ", 1)[1].split(". Generated", 1)[0] if ": " in note else ""
+        if f.stem == "Futist" and not note:
+            note = "the original: blue on cool graphite"
+        entry = {"name": f.stem, "note": note}
+        for mode in ("dark", "light"):
+            m = p.get(mode, {})
+            entry[mode] = {k: m.get(k) for k in KEYS}
+            entry[mode]["warm"] = m.get("warm") or "#d6b46a"
+            entry[mode]["outline_variant"] = m.get("outline_variant") or m.get("surface_container")
+        out.append(entry)
+    return out
+
+
+def current():
+    """(source, name) of the active scheme, e.g. ("custom", "Futist-Solar")."""
+    parts = noctalia("color-scheme-get").split(None, 1)
+    if len(parts) == 2:
+        return parts
+    try:   # Noctalia unreachable: the scheme the colour pipeline last resolved
+        d = json.loads(STATE.read_text())
+        return d.get("source", ""), d.get("scheme", "")
+    except Exception:
+        return "", ""
+
+
+def selected():
+    try:
+        s = json.loads(SELECTED.read_text())
+        return [n for n in s if isinstance(n, str)]
+    except Exception:
+        return []
+
+
+def save_selected(names):
+    SELECTED.write_text(json.dumps(names, indent=2) + "\n")
+
+
+def apply(name, pos=""):
+    if not (PALETTES / f"{name}.json").exists():
+        sys.exit(f"no palette {name}")
+    noctalia("color-scheme-set", "custom", name)
+    # the pop-up under the bar: name and place in the selection
+    subprocess.run(["qs", "-c", "futist-bar", "ipc", "call", "theme", "flash", name, pos],
+                   capture_output=True, timeout=4)
+
+
+def cycle(step):
+    sel = [n for n in selected() if (PALETTES / f"{n}.json").exists()]
+    if not sel:
+        subprocess.run(["qs", "-c", "futist-bar", "ipc", "call", "theme", "flash", "NO THEMES SELECTED",
+                        "SUPER+CTRL+T"], capture_output=True, timeout=4)
+        return
+    src, cur = current()
+    i = sel.index(cur) if src == "custom" and cur in sel else (-1 if step > 0 else 0)
+    j = (i + step) % len(sel)
+    apply(sel[j], f"{j + 1}/{len(sel)}")
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "list"
+    arg = sys.argv[2] if len(sys.argv) > 2 else ""
+    if cmd == "list":
+        src, cur = current()
+        print(json.dumps({"source": src, "current": cur if src == "custom" else "",
+                          "selected": selected(), "themes": themes()}))
+    elif cmd == "set" and arg:
+        sel = selected()
+        apply(arg, f"{sel.index(arg) + 1}/{len(sel)}" if arg in sel else "")
+    elif cmd == "toggle" and arg:
+        sel = selected()
+        save_selected([n for n in sel if n != arg] if arg in sel else sel + [arg])
+    elif cmd in ("next", "prev"):
+        cycle(1 if cmd == "next" else -1)
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

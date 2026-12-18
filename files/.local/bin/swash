@@ -1,0 +1,9 @@
+#!/bin/sh
+# Futist: run swash with square floating groups (see ~/.config/noctalia/futist/swash/patch.py).
+# The patched copy is rebuilt whenever the swash package updates; if that fails, plain swash runs.
+real=/usr/bin/swash
+copy="${XDG_CACHE_HOME:-$HOME/.cache}/futist/swash"
+if [ ! -x "$copy" ] || [ "$real" -nt "$copy" ]; then
+    python3 "$HOME/.config/noctalia/futist/swash/patch.py" "$real" "$copy" >&2 || exec "$real" "$@"
+fi
+exec "$copy" "$@"

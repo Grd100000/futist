@@ -1,0 +1,12 @@
+[Unit]
+Description=Futist game mode (DND, caffeine and game keyboard while a game runs)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.config/noctalia/futist/gamemode/futist-gamemode.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

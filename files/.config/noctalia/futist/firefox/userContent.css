@@ -1,0 +1,319 @@
+/* FUTIST // Firefox's own pages: new tab, about: pages (settings, add-ons, downloads…), PDF viewer.
+ * Websites are left alone. Colours follow the active Noctalia colour scheme and light/dark mode.
+ * Linked into the Firefox profile by install.sh. Needs a Firefox restart after editing.
+ */
+
+/* ------------------------------------------------------------------ palette (only on our pages) */
+/* Colours: futist-content-colors.css (same @-moz-document scope), generated from the active Noctalia
+ * colour scheme by futist/colors/resolve.py and linked in next to this file by install.sh. */
+@import url("futist-content-colors.css");
+@-moz-document url-prefix("about:"), url-prefix("resource://pdf.js"), regexp(".*\\.[pP][dD][fF]([?#].*)?") {
+  :root {
+    --o-mono: "IBM Plex Mono", monospace;
+    --o-sans: "IBM Plex Sans", sans-serif;
+    --o-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+    --o-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+/* ------------------------------------------------------------------ settings and other about: pages */
+@-moz-document regexp("about:(?!reader|blank|newtab|home|privatebrowsing).*") {
+  :root {
+    --background-color-canvas: var(--o-bg) !important;
+    --background-color-box: var(--o-face) !important;
+    --background-color-box-info: var(--o-face) !important;
+    --text-color: var(--o-ink) !important;
+    --text-color-deemphasized: var(--o-ink2) !important;
+    --border-color: var(--o-line) !important;
+    --border-color-card: var(--o-line) !important;
+    --border-color-interactive: var(--o-line) !important;
+    --color-accent-primary: var(--o-accent) !important;
+    --color-accent-primary-hover: var(--o-accent) !important;
+    --color-accent-primary-active: var(--o-accent) !important;
+    --focus-outline-color: var(--o-accent) !important;
+    --link-color: var(--o-accent) !important;
+    --link-color-hover: var(--o-accent) !important;
+    --border-radius-small: 0px !important;
+    --border-radius-medium: 0px !important;
+    --border-radius-large: 0px !important;
+    --border-radius-circle: 0px !important;
+    --button-border-radius: 0px !important;
+    --button-background-color: var(--o-hover) !important;
+    --button-background-color-hover: var(--o-select) !important;
+    --button-background-color-active: var(--o-select) !important;
+    --button-text-color: var(--o-ink) !important;
+    --button-background-color-primary: var(--o-accent) !important;
+    --button-background-color-primary-hover: var(--o-accent) !important;
+    --button-background-color-primary-active: var(--o-accent) !important;
+    --button-text-color-primary: var(--o-on-accent) !important;
+    --button-text-color-primary-hover: var(--o-on-accent) !important;
+    --background-color-ghost-hover: var(--o-hover) !important;
+    --card-border-radius: 0px !important;
+    --box-shadow-card: none !important;
+    /* older pages still use the in-content names */
+    --in-content-page-background: var(--o-bg) !important;
+    --in-content-page-color: var(--o-ink) !important;
+    --in-content-text-color: var(--o-ink) !important;
+    --in-content-deemphasized-text: var(--o-ink2) !important;
+    --in-content-box-background: var(--o-face) !important;
+    --in-content-box-border-color: var(--o-line) !important;
+    --in-content-border-color: var(--o-line) !important;
+    --in-content-item-hover: var(--o-hover) !important;
+    --in-content-item-selected: var(--o-select) !important;
+    --in-content-item-selected-text: var(--o-ink) !important;
+    --in-content-accent-color: var(--o-accent) !important;
+    --in-content-primary-button-background: var(--o-accent) !important;
+    --in-content-primary-button-background-hover: var(--o-accent) !important;
+    --in-content-primary-button-text-color: var(--o-on-accent) !important;
+    --in-content-button-border-radius: 0px !important;
+    scrollbar-color: var(--o-line) var(--o-bg);
+  }
+  body {
+    font-family: var(--o-sans) !important;
+    background-color: var(--o-bg) !important;
+    color: var(--o-ink) !important;
+  }
+  /* page titles: condensed, bold italic, like the panel headers */
+  h1, .header-name, .main-heading {
+    font-family: var(--o-cond) !important;
+    font-style: italic !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.01em;
+  }
+  h2, h3, legend, .subcategory > h2 {
+    font-family: var(--o-mono) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    font-weight: 700 !important;
+    font-size: 0.85rem !important;
+    color: var(--o-ink2) !important;
+  }
+  /* section headings get the amber slant marker the panels use */
+  h2::before, legend::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-inline-end: 8px;
+    background: var(--o-warm);
+    transform: skewX(-15deg);
+  }
+  code, pre, kbd, .monospace, #prefs td, #prefs th {
+    font-family: var(--o-mono) !important;
+  }
+  /* settings side navigation: selected item gets the accent block */
+  .category, moz-page-nav-button, richlistitem {
+    border-radius: 0 !important;
+  }
+  .category[selected], moz-page-nav-button[selected], richlistitem[selected] {
+    box-shadow: inset 4px 0 0 var(--o-accent) !important;
+    background-color: var(--o-select) !important;
+    color: var(--o-ink) !important;
+  }
+  /* side navigation: plain rows, not a stack of buttons */
+  .category:not([selected]), moz-page-nav-button:not([selected]) { background-color: transparent !important; }
+  .category:hover:not([selected]) { background-color: var(--o-hover) !important; }
+  moz-page-nav-button {
+    --page-nav-button-background-color: transparent !important;
+    --page-nav-button-background-color-hover: var(--o-hover) !important;
+    --page-nav-button-background-color-active: var(--o-select) !important;
+    --page-nav-button-background-color-selected: var(--o-accent) !important;
+    --page-nav-button-text-color-selected: var(--o-on-accent) !important;
+    --page-nav-button-border-color: transparent !important;
+    --page-nav-button-border-radius: 0px !important;
+  }
+  .category-name { font-family: var(--o-cond) !important; font-size: 1.05rem !important; }
+  /* cards and boxes */
+  .card, addon-card, moz-card, .info-box-container, groupbox, .container,
+  #downloadsListBox > richlistitem {
+    border-radius: 0 !important;
+  }
+  .card, moz-card {
+    background-color: var(--o-face) !important;
+    border: 1px solid var(--o-line) !important;
+    box-shadow: none !important;
+  }
+  /* fields and buttons */
+  input, select, textarea, button, moz-button, .button, menulist {
+    border-radius: 0 !important;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select, menulist {
+    background-color: var(--o-bg) !important;
+    border: 1px solid var(--o-line) !important;
+    color: var(--o-ink) !important;
+  }
+  input:focus-visible, textarea:focus-visible, select:focus-visible {
+    border-color: var(--o-accent) !important;
+    outline: none !important;
+  }
+  button:active, moz-button:active { transform: scale(0.96); }
+  button, moz-button { transition: transform 120ms var(--o-ease), background-color 120ms var(--o-ease); }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--o-accent); }
+  input[type="checkbox"] { border-radius: 0 !important; }
+  /* about:config table */
+  #prefs tr:hover > * { background-color: var(--o-hover) !important; }
+  #prefs tr.has-user-value > th { color: var(--o-accent) !important; }
+}
+
+/* ------------------------------------------------------------------ new tab / home */
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+  :root, body, .activity-stream {
+    --newtab-background-color: var(--o-bg) !important;
+    --newtab-background-color-secondary: var(--o-face) !important;
+    --newtab-background-card: var(--o-face) !important;
+    --newtab-text-primary-color: var(--o-ink) !important;
+    --newtab-text-secondary-color: var(--o-ink2) !important;
+    --newtab-contextual-text-primary-color: var(--o-ink) !important;
+    --newtab-contextual-text-secondary-color: var(--o-ink2) !important;
+    --newtab-element-hover-color: var(--o-hover) !important;
+    --newtab-element-active-color: var(--o-select) !important;
+    --newtab-element-secondary-color: var(--o-hover) !important;
+    --newtab-element-secondary-hover-color: var(--o-select) !important;
+    --newtab-primary-action-background: var(--o-accent) !important;
+    --newtab-primary-element-text-color: var(--o-on-accent) !important;
+    --newtab-button-background: var(--o-hover) !important;
+    --newtab-button-hover-background: var(--o-select) !important;
+    --newtab-button-text: var(--o-ink) !important;
+    --newtab-wordmark-color: var(--o-ink) !important;
+    --newtab-weather-background-color: var(--o-face) !important;
+    --newtab-layout-panel-background: var(--o-face) !important;
+    --newtab-overlay-color: rgba(0, 0, 0, 0.55) !important;
+    --newtab-inner-box-shadow-color: transparent !important;
+    --newtab-section-card-box-shadow-color: transparent !important;
+    --background-color-canvas: var(--o-bg) !important;
+    --background-color-box: var(--o-face) !important;
+    --text-color: var(--o-ink) !important;
+    --text-color-deemphasized: var(--o-ink2) !important;
+    --border-color: var(--o-line) !important;
+    --color-accent-primary: var(--o-accent) !important;
+    --border-radius-small: 0px !important;
+    --border-radius-medium: 0px !important;
+    --border-radius-large: 0px !important;
+    --border-radius-xlarge: 0px !important;
+    --border-radius-circle: 0px !important;
+    --button-border-radius: 0px !important;
+  }
+  body {
+    font-family: var(--o-sans) !important;
+    background-color: var(--o-bg) !important;
+    /* faint scanlines, like the Futist overlays */
+    background-image: repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--o-ink) 3%, transparent) 3px 4px) !important;
+  }
+
+  /* search: a HUD field with a slanted label strip above it */
+  .search-wrapper { position: relative; }
+  .search-inner-wrapper::before {
+    content: "FUTIST // SEARCH";
+    position: absolute;
+    inset-block-start: -22px;
+    inset-inline-start: 0;
+    padding: 2px 18px 2px 10px;
+    font: 700 10px/16px var(--o-mono);
+    letter-spacing: 0.16em;
+    color: var(--o-on-accent);
+    background: var(--o-accent);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    padding-inline-start: 16px;
+    pointer-events: none;
+  }
+  .search-inner-wrapper { position: relative; }
+  .search-handoff-button, .search-inner-wrapper input, .search-inner-wrapper .search-button,
+  .search-wrapper .search-handoff-button {
+    border-radius: 0 !important;
+    background-color: var(--o-face) !important;
+    border: 1px solid var(--o-line) !important;
+    box-shadow: none !important;
+    font-family: var(--o-mono) !important;
+    color: var(--o-ink) !important;
+    transition: border-color 120ms var(--o-ease) !important;
+  }
+  .search-handoff-button:hover, .search-handoff-button:focus-visible, .search-inner-wrapper input:focus {
+    border-color: var(--o-accent) !important;
+  }
+  .search-handoff-button .fake-textbox, .search-handoff-button .fake-caret { font-family: var(--o-mono) !important; }
+
+  /* shortcuts: slanted tiles; hover only changes the fill (an outline would be cut by the slant) */
+  .top-site-outer, .top-site-inner, .top-site-button { border-radius: 0 !important; }
+  .top-site-outer .tile {
+    border-radius: 0 !important;
+    background-color: var(--o-face) !important;
+    box-shadow: none !important;
+    border: none !important;
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    transition: background-color 120ms var(--o-ease), transform 120ms var(--o-ease) !important;
+  }
+  .top-site-outer:hover .tile { background-color: var(--o-hover) !important; }
+  .top-site-outer:active .tile { transform: scale(0.96); }
+  .top-site-outer .tile .icon-wrapper, .top-site-outer .tile .top-site-icon,
+  .top-site-outer .default-icon { border-radius: 0 !important; }
+  .top-site-outer .title, .top-site-outer .title span {
+    font-family: var(--o-mono) !important;
+    font-size: 11px !important;
+    letter-spacing: 0.04em;
+    color: var(--o-ink2) !important;
+  }
+  .top-site-outer:hover .title span { color: var(--o-ink) !important; }
+  .context-menu-button, .context-menu, .context-menu-item > button { border-radius: 0 !important; }
+
+  /* stories, highlights, weather: flat cards with sharp corners */
+  .ds-card, .card-outer, .card, .weather, .ds-section, .ds-card .img-wrapper, .ds-card img,
+  .card-outer .card-preview-image-outer, .card-outer .card-preview-image,
+  .personalize-button, .customize-menu, .wallpaper-input, .fake-textbox {
+    border-radius: 0 !important;
+  }
+  .ds-card, .card-outer .card {
+    background-color: var(--o-face) !important;
+    box-shadow: none !important;
+    border: 1px solid var(--o-line) !important;
+  }
+  .ds-card:hover, .card-outer:hover .card { background-color: var(--o-hover) !important; }
+  .ds-header, .section-title, .section-title span {
+    font-family: var(--o-mono) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 12px !important;
+  }
+  .ds-card .title, .card-outer .card-title { font-family: var(--o-cond) !important; }
+
+  /* content arrives with a short rise instead of popping in */
+  .search-wrapper, .top-sites-list, .ds-outer-wrapper-breakpoint-override, .weather {
+    animation: futist-rise 220ms var(--o-ease) both;
+  }
+  .top-sites-list { animation-delay: 40ms; }
+  .ds-outer-wrapper-breakpoint-override { animation-delay: 80ms; }
+  @keyframes futist-rise {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .search-wrapper, .top-sites-list, .ds-outer-wrapper-breakpoint-override, .weather { animation: none; }
+  }
+}
+
+/* ------------------------------------------------------------------ PDF viewer */
+@-moz-document url-prefix("resource://pdf.js"), regexp(".*\\.[pP][dD][fF]([?#].*)?") {
+  :root:has(#outerContainer) {
+    --main-color: var(--o-ink) !important;
+    --body-bg-color: var(--o-bg) !important;
+    --toolbar-bg-color: var(--o-face) !important;
+    --toolbar-border-color: var(--o-line) !important;
+    --toolbar-icon-bg-color: var(--o-ink) !important;
+    --sidebar-narrow-bg-color: var(--o-face) !important;
+    --field-bg-color: var(--o-bg) !important;
+    --field-color: var(--o-ink) !important;
+    --field-border-color: var(--o-line) !important;
+    --button-hover-color: var(--o-hover) !important;
+    --toggled-btn-bg-color: var(--o-select) !important;
+    --doorhanger-bg-color: var(--o-face) !important;
+    --separator-color: var(--o-line) !important;
+    --treeitem-selected-bg-color: var(--o-select) !important;
+    --progressBar-color: var(--o-accent) !important;
+    --progressBar-bg-color: var(--o-line) !important;
+  }
+  :root:has(#outerContainer) :is(button, .toolbarButton, .dropdownToolbarButton, input, select, .doorHanger, .doorHangerRight, #findbar, #secondaryToolbar) {
+    border-radius: 0 !important;
+  }
+  :root:has(#outerContainer) #toolbarContainer {
+    box-shadow: inset 0 -1px 0 var(--o-line) !important;
+    font-family: var(--o-mono) !important;
+  }
+}

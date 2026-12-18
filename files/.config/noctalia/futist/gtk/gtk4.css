@@ -1,0 +1,574 @@
+/* FUTIST // GTK 4 / libadwaita apps
+ * Shapes and type of the Futist panels on top of Noctalia's colours (noctalia.css, which swaps
+ * the named colours below on every light/dark switch). Imported from ~/.config/gtk-4.0/gtk.css.
+ * GTK has no clip-path, so the slanted blocks are painted with gradients (slant.py writes them);
+ * the rest is square corners, Plex type and flat surfaces.
+ */
+
+@define-color futist_line mix(@window_bg_color, @window_fg_color, 0.16);
+@define-color futist_hover mix(@window_bg_color, @window_fg_color, 0.07);
+@define-color futist_raised mix(@window_bg_color, @window_fg_color, 0.11);
+@define-color futist_select mix(@window_bg_color, @accent_bg_color, 0.22);
+@define-color futist_dim mix(@window_bg_color, @window_fg_color, 0.62);
+
+/* ------------------------------------------------------------------ type */
+window, tooltip, popover {
+  font-family: "IBM Plex Sans";
+}
+.monospace, textview.monospace, .numeric, label.numeric {
+  font-family: "IBM Plex Mono";
+}
+
+/* ------------------------------------------------------------------ square corners everywhere */
+window, window.csd, window.solid-csd, window.maximized, dialog, .dialog-contents,
+window > .titlebar, headerbar, .top-bar, toolbarview > .top-bar,
+popover > contents, popover.menu > contents, popover > arrow,
+button, menubutton > button, dropdown > button, splitbutton > button, splitbutton > menubutton > button,
+entry, spinbutton, searchbar > revealer > box, .linked > *, combobox > box > button,
+list.boxed-list, .boxed-list, .boxed-list > row, .boxed-list-separate > row, .card, row.expander, row.expander list,
+preferencesgroup > box > list, preferencesgroup .boxed-list,
+check, radio, switch, switch > slider, scale > trough, scale > trough > highlight,
+scale > trough > slider, progressbar > trough, progressbar > trough > progress,
+levelbar > trough, levelbar > trough > block, tooltip, toast, .osd, banner > revealer > widget,
+tab, tabbar tab, tabbox, tabboxchild, tabbox > tabboxchild > tab, tabgrid, tabgridchild, tabbar .box, tabthumbnail, tabthumbnail .card, viewswitcher button, stackswitcher > button,
+.navigation-sidebar > row, list.navigation-sidebar row, placessidebar row,
+menu, .menu, modelbutton, popover.menu modelbutton, calendar, colorswatch, .pill,
+button.circular, button.pill, .suggested-action, .destructive-action,
+textview, scrolledwindow, frame, viewport, columnview, listview > row, gridview > child,
+dialog-host > dialog > .dialog-contents, sheet, .sheet, floating-sheet > sheet,
+avatar, image.avatar {
+  border-radius: 0;
+}
+
+/* libadwaita's soft window shadow → a 1px outline, like GTK 3's decoration (no drop shadows) */
+window.csd { box-shadow: 0 0 0 1px @futist_line; }
+window.csd.maximized, window.csd.fullscreen, window.csd.tiled { box-shadow: none; }
+
+/* ------------------------------------------------------------------ title bars */
+toolbarview > .top-bar, headerbar, .top-bar headerbar {
+  box-shadow: inset 0 -1px @futist_line;
+  /* the fading accent rule under the bar, like the Futist bar's header lines */
+  background-image: linear-gradient(to right, @accent_bg_color, transparent 38%);
+  background-size: 100% 1px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+headerbar .title, windowtitle .title, .title-1, .title-2, .title-3 {
+  font-family: "IBM Plex Sans Condensed";
+  font-weight: 700;
+  font-style: italic;
+}
+windowtitle .subtitle, headerbar .subtitle, .caption-heading {
+  font-family: "IBM Plex Mono";
+  font-size: 0.85em;
+  letter-spacing: 0.08em;
+}
+/* section headings in settings pages: mono caps, like the Futist panel sections */
+preferencesgroup label.heading, .heading.dim-label {
+  font-family: "IBM Plex Mono";
+  font-size: 0.82em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: @futist_dim;
+}
+
+/* window buttons in the title bar: flat, red close */
+windowcontrols > button > image {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+windowcontrols > button:hover > image { background-color: @futist_hover; }
+windowcontrols > button.close:hover > image {
+  background-color: @destructive_bg_color;
+  color: @window_bg_color;
+}
+
+/* ------------------------------------------------------------------ buttons */
+button {
+  transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1), background-image 120ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 120ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+button:active, button:checked:active {
+  transform: scale(0.96);
+}
+button.suggested-action {
+  font-weight: 700;
+}
+button.text-button, button.pill {
+  font-family: "IBM Plex Sans Condensed";
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ fields */
+entry, spinbutton, searchbar entry, .search-entry {
+  box-shadow: inset 0 0 0 1px @futist_line;
+  background-color: mix(@view_bg_color, @window_fg_color, 0.03);
+}
+entry:focus-within, spinbutton:focus-within {
+  outline: none;
+  box-shadow: inset 0 0 0 1px @accent_bg_color, inset 3px 0 @accent_bg_color;
+}
+entry > text, spinbutton > text {
+  font-family: "IBM Plex Mono";
+}
+
+/* ------------------------------------------------------------------ lists and selections */
+row:selected, .navigation-sidebar > row:selected, listview > row:selected, gridview > child:selected,
+columnview > listview > row:selected, placessidebar row:selected {
+  background-color: @futist_select;
+  color: @window_fg_color;
+}
+row:hover:not(:selected), modelbutton:hover, popover.menu modelbutton:hover {
+  background-color: @futist_hover;
+}
+.boxed-list, list.boxed-list, .card {
+  box-shadow: 0 0 0 1px @futist_line;
+}
+.boxed-list > row + row { border-top: 1px solid @futist_line; }
+.navigation-sidebar, placessidebar {
+  font-family: "IBM Plex Sans Condensed";
+  font-size: 1.04em;
+}
+
+/* ------------------------------------------------------------------ switches, checks, sliders */
+switch {
+  min-width: 42px;
+}
+switch > slider {
+  margin: 3px;
+  box-shadow: none;
+}
+switch:checked > slider { background-color: @accent_fg_color; }
+check, radio { box-shadow: inset 0 0 0 1px @futist_line; }
+check:checked, radio:checked { box-shadow: none; }
+radio { border-radius: 0; }
+scale > trough { min-height: 4px; }
+scale > trough > slider {
+  min-width: 10px;
+  min-height: 18px;
+  margin: -7px 0;
+  background-color: @accent_bg_color;
+  box-shadow: none;
+}
+scale.vertical > trough > slider { min-width: 18px; min-height: 10px; margin: 0 -7px; }
+progressbar > trough > progress, levelbar > trough > block.filled { background-color: @accent_bg_color; }
+
+/* ------------------------------------------------------------------ popovers, menus, tooltips */
+popover > contents, popover.menu > contents {
+  box-shadow: 0 0 0 1px @futist_line, 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+popover > arrow { background: none; border: none; box-shadow: none; }
+tooltip {
+  font-size: 0.92em;
+}
+toast {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* ------------------------------------------------------------------ tabs and view switchers */
+tabbar tab label {
+  font-family: "IBM Plex Sans Condensed";
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ selection highlight and scrollbars */
+selection, text selection, label selection {
+  background-color: alpha(@accent_bg_color, 0.35);
+}
+scrollbar slider { border-radius: 0; min-width: 4px; }
+scrollbar.hovering slider { min-width: 8px; }
+
+/* >>> slant: generated by slant.py, edit there */
+
+/* buttons: a raised block at rest, flat ones (bars, toolbars) show nothing until hovered */
+button {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_raised 53%), linear-gradient(@futist_raised, @futist_raised), linear-gradient(to top left, transparent 47%, @futist_raised 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+button.flat,
+headerbar button,
+toolbarview > .top-bar button,
+toolbarview > .bottom-bar button,
+.toolbar button,
+actionbar button,
+popover button.flat,
+tabbar tab button,
+.overlay-pill button,
+.overlay-pill menubutton > button,
+.size-segment button {
+  background-image: none;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+button:hover,
+button.flat:hover,
+headerbar button:hover,
+toolbarview > .top-bar button:hover,
+toolbarview > .bottom-bar button:hover,
+.toolbar button:hover,
+actionbar button:hover,
+popover button.flat:hover,
+tabbar tab button:hover,
+.overlay-pill button:hover,
+.overlay-pill menubutton > button:hover,
+.size-segment button:hover {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_hover 53%), linear-gradient(@futist_hover, @futist_hover), linear-gradient(to top left, transparent 47%, @futist_hover 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+button:active,
+button.flat:active,
+headerbar button:active,
+toolbarview > .top-bar button:active,
+toolbarview > .bottom-bar button:active,
+.toolbar button:active,
+actionbar button:active,
+popover button.flat:active,
+tabbar tab button:active,
+.overlay-pill button:active,
+.overlay-pill menubutton > button:active,
+.size-segment button:active {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+button:checked,
+button.flat:checked,
+headerbar button:checked,
+toolbarview > .top-bar button:checked,
+toolbarview > .bottom-bar button:checked,
+.toolbar button:checked,
+actionbar button:checked,
+popover button.flat:checked,
+tabbar tab button:checked,
+.overlay-pill button:checked,
+.overlay-pill menubutton > button:checked,
+.size-segment button:checked {
+  background-color: transparent;
+  background-image: linear-gradient(@accent_bg_color, @accent_bg_color), linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: calc(100% - 8px) 2px, 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left bottom, left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+button.suggested-action,
+button.suggested-action:hover,
+button.suggested-action:active,
+button.suggested-action:checked {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @accent_bg_color 53%), linear-gradient(@accent_bg_color, @accent_bg_color), linear-gradient(to top left, transparent 47%, @accent_bg_color 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+  color: @accent_fg_color;
+}
+
+button.destructive-action,
+button.destructive-action:hover,
+button.destructive-action:active,
+button.destructive-action:checked {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @destructive_bg_color 53%), linear-gradient(@destructive_bg_color, @destructive_bg_color), linear-gradient(to top left, transparent 47%, @destructive_bg_color 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+  color: @destructive_fg_color;
+}
+
+button.text-button,
+button.pill {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* small parts that stay square or flat */
+windowcontrols > button,
+spinbutton > button,
+scrollbar button,
+columnview > header > button,
+searchbar entry button,
+headerbar windowcontrols > button,
+headerbar spinbutton > button,
+headerbar scrollbar button,
+headerbar columnview > header > button,
+headerbar searchbar entry button,
+toolbarview > .top-bar windowcontrols > button,
+toolbarview > .top-bar spinbutton > button,
+toolbarview > .top-bar scrollbar button,
+toolbarview > .top-bar columnview > header > button,
+toolbarview > .top-bar searchbar entry button,
+toolbarview > .bottom-bar windowcontrols > button,
+toolbarview > .bottom-bar spinbutton > button,
+toolbarview > .bottom-bar scrollbar button,
+toolbarview > .bottom-bar columnview > header > button,
+toolbarview > .bottom-bar searchbar entry button,
+.toolbar windowcontrols > button,
+.toolbar spinbutton > button,
+.toolbar scrollbar button,
+.toolbar columnview > header > button,
+.toolbar searchbar entry button,
+actionbar windowcontrols > button,
+actionbar spinbutton > button,
+actionbar scrollbar button,
+actionbar columnview > header > button,
+actionbar searchbar entry button,
+windowcontrols > button:hover,
+spinbutton > button:hover,
+scrollbar button:hover,
+columnview > header > button:hover,
+searchbar entry button:hover,
+headerbar windowcontrols > button:hover,
+headerbar spinbutton > button:hover,
+headerbar scrollbar button:hover,
+headerbar columnview > header > button:hover,
+headerbar searchbar entry button:hover,
+toolbarview > .top-bar windowcontrols > button:hover,
+toolbarview > .top-bar spinbutton > button:hover,
+toolbarview > .top-bar scrollbar button:hover,
+toolbarview > .top-bar columnview > header > button:hover,
+toolbarview > .top-bar searchbar entry button:hover,
+toolbarview > .bottom-bar windowcontrols > button:hover,
+toolbarview > .bottom-bar spinbutton > button:hover,
+toolbarview > .bottom-bar scrollbar button:hover,
+toolbarview > .bottom-bar columnview > header > button:hover,
+toolbarview > .bottom-bar searchbar entry button:hover,
+.toolbar windowcontrols > button:hover,
+.toolbar spinbutton > button:hover,
+.toolbar scrollbar button:hover,
+.toolbar columnview > header > button:hover,
+.toolbar searchbar entry button:hover,
+actionbar windowcontrols > button:hover,
+actionbar spinbutton > button:hover,
+actionbar scrollbar button:hover,
+actionbar columnview > header > button:hover,
+actionbar searchbar entry button:hover,
+windowcontrols > button:active,
+spinbutton > button:active,
+scrollbar button:active,
+columnview > header > button:active,
+searchbar entry button:active,
+headerbar windowcontrols > button:active,
+headerbar spinbutton > button:active,
+headerbar scrollbar button:active,
+headerbar columnview > header > button:active,
+headerbar searchbar entry button:active,
+toolbarview > .top-bar windowcontrols > button:active,
+toolbarview > .top-bar spinbutton > button:active,
+toolbarview > .top-bar scrollbar button:active,
+toolbarview > .top-bar columnview > header > button:active,
+toolbarview > .top-bar searchbar entry button:active,
+toolbarview > .bottom-bar windowcontrols > button:active,
+toolbarview > .bottom-bar spinbutton > button:active,
+toolbarview > .bottom-bar scrollbar button:active,
+toolbarview > .bottom-bar columnview > header > button:active,
+toolbarview > .bottom-bar searchbar entry button:active,
+.toolbar windowcontrols > button:active,
+.toolbar spinbutton > button:active,
+.toolbar scrollbar button:active,
+.toolbar columnview > header > button:active,
+.toolbar searchbar entry button:active,
+actionbar windowcontrols > button:active,
+actionbar spinbutton > button:active,
+actionbar scrollbar button:active,
+actionbar columnview > header > button:active,
+actionbar searchbar entry button:active,
+windowcontrols > button:checked,
+spinbutton > button:checked,
+scrollbar button:checked,
+columnview > header > button:checked,
+searchbar entry button:checked,
+headerbar windowcontrols > button:checked,
+headerbar spinbutton > button:checked,
+headerbar scrollbar button:checked,
+headerbar columnview > header > button:checked,
+headerbar searchbar entry button:checked,
+toolbarview > .top-bar windowcontrols > button:checked,
+toolbarview > .top-bar spinbutton > button:checked,
+toolbarview > .top-bar scrollbar button:checked,
+toolbarview > .top-bar columnview > header > button:checked,
+toolbarview > .top-bar searchbar entry button:checked,
+toolbarview > .bottom-bar windowcontrols > button:checked,
+toolbarview > .bottom-bar spinbutton > button:checked,
+toolbarview > .bottom-bar scrollbar button:checked,
+toolbarview > .bottom-bar columnview > header > button:checked,
+toolbarview > .bottom-bar searchbar entry button:checked,
+.toolbar windowcontrols > button:checked,
+.toolbar spinbutton > button:checked,
+.toolbar scrollbar button:checked,
+.toolbar columnview > header > button:checked,
+.toolbar searchbar entry button:checked,
+actionbar windowcontrols > button:checked,
+actionbar spinbutton > button:checked,
+actionbar scrollbar button:checked,
+actionbar columnview > header > button:checked,
+actionbar searchbar entry button:checked {
+  background-image: none;
+  box-shadow: none;
+}
+
+/* selected rows, menu rows, tabs: the launcher's slanted selection */
+row:selected,
+.navigation-sidebar > row:selected,
+listview > row:selected,
+gridview > child:selected,
+columnview > listview > row:selected,
+placessidebar row:selected {
+  background-color: transparent;
+  background-image: linear-gradient(@accent_bg_color, @accent_bg_color), linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: calc(100% - 8px) 2px, 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left bottom, left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.navigation-sidebar > row:hover:not(:selected),
+placessidebar row:hover:not(:selected),
+listview > row:hover:not(:selected),
+gridview > child:hover:not(:selected),
+columnview > listview > row:hover:not(:selected),
+popover.menu modelbutton:hover,
+popover.menu modelbutton:focus,
+modelbutton:hover,
+tabbar tab:hover:not(:selected) {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_hover 53%), linear-gradient(@futist_hover, @futist_hover), linear-gradient(to top left, transparent 47%, @futist_hover 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+tabbar tab:selected,
+tabbar tab:checked,
+viewswitcher button:checked,
+stackswitcher > button:checked {
+  background-color: transparent;
+  background-image: linear-gradient(@accent_bg_color, @accent_bg_color), linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: calc(100% - 8px) 2px, 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left bottom, left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+tooltip,
+tooltip.background {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: 10px 100%, calc(100% - 18px) 100%, 10px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 6px 18px;
+}
+
+/* settings section headings: the amber marker of the Futist panel sections */
+preferencesgroup label.heading,
+.heading.dim-label {
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_warm 53%), linear-gradient(@futist_warm, @futist_warm), linear-gradient(to top left, transparent 47%, @futist_warm 53%);
+  background-size: 3px 9px, 4px 9px, 3px 9px;
+  background-position: 0 center, 3px center, 7px center;
+  background-repeat: no-repeat;
+  padding-left: 18px;
+}
+
+/* swash, the screenshot annotator: its floating groups become square Futist containers.
+ * Their shape comes from a runtime style above user CSS, handled by futist/swash/patch.py;
+ * @ob is the group fill that patched style asks for. */
+@define-color ob @window_bg_color;
+.overlay-pill,
+bottom-sheet > sheet.background {
+  color: @window_fg_color;
+  background: @window_bg_color;
+  background-color: @window_bg_color;
+  background-image: none;
+  border: 1px solid @futist_line;
+  border-radius: 0;
+  backdrop-filter: none;
+  box-shadow: 0 10px 28px alpha(black, 0.35);
+}
+
+.open-group button {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_raised 53%), linear-gradient(@futist_raised, @futist_raised), linear-gradient(to top left, transparent 47%, @futist_raised 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.overlay-pill button,
+.overlay-pill label,
+.overlay-pill image,
+.overlay-window-controls,
+.overlay-window-controls button,
+.zoom-label {
+  color: @window_fg_color;
+}
+
+.zoom-label,
+.size-segment label.size-value,
+.overlay-readout label {
+  font-family: "IBM Plex Mono";
+  font-weight: 700;
+}
+
+.size-segment label.size-value {
+  color: @futist_dim;
+}
+
+.ocr-panel-close,
+.ocr-tabs button,
+.ocr-text-view,
+.ocr-overlay-box,
+.save-popover button {
+  border-radius: 0;
+}
+
+.ocr-text-view {
+  color: @window_fg_color;
+  background: @futist_hover;
+}
+
+.ocr-overlay-box {
+  background: alpha(@accent_bg_color, 0.16);
+  border-color: alpha(@accent_bg_color, 0.4);
+}
+
+.ocr-overlay-box:hover,
+.ocr-overlay-box.selected,
+.ocr-overlay-box:checked,
+.ocr-overlay-box:focus-visible {
+  background: alpha(@accent_bg_color, 0.3);
+  border-color: @accent_bg_color;
+}
+
+/* <<< slant */

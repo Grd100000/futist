@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Cider, with the Futist colours brought up to date first. Cider keeps its custom CSS inside its own
+# config and rewrites that on exit, so the colours can only go in while it is closed: right here.
+# (noctalia/futist/cider/install.sh; colours from the active Noctalia scheme, futist/colors/resolve.py)
+# The stamp is colours + futist.css, so an edited skin goes in on the next start too.
+colors="$HOME/.local/state/futist/cider-colors.css"
+stamp="$HOME/.local/state/futist/cider-installed.css"
+skin="$HOME/.config/noctalia/futist/cider/futist.css"
+if [ -f "$colors" ] && ! cat "$colors" "$skin" | cmp -s - "$stamp" && ! pgrep -x Cider >/dev/null; then
+  bash "$HOME/.config/noctalia/futist/cider/install.sh" >/dev/null 2>&1 && cat "$colors" "$skin" > "$stamp"
+fi
+exec /usr/bin/cider "$@"

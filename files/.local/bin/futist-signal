@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""futist-signal: report agent activity to the Futist desktop (keyboard lights, bar, notifications).
+
+Used as a hook command:
+  Claude Code (~/.claude/settings.json):   futist-signal hook claude
+  Antigravity (~/.gemini/config/hooks.json): futist-signal hook agy
+The hook's JSON arrives on stdin; the event name comes from it (Claude) or argv[3] (agy).
+By hand:  futist-signal show     print the current state
+          futist-signal clear    forget finished/failed (lights back to idle)
+          futist-signal test <claude|agy|comfy> <done|error|waiting|working>
+"""
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import futist_signals as S  # noqa: E402
+
+MIN_NOTIFY = 20   # only notify "done" for turns that took at least this long (s)
+
+
+def hook(src, event, data):
+    sid = str(data.get("session_id") or data.get("conversationId") or "default")
+    cwd = data.get("cwd") or (data.get("workspacePaths") or [""])[0] or ""
+    label = os.path.basename(cwd.rstrip("/"))
+    now = time.time()
+
+    if src == "claude":
+        kind = {"UserPromptSubmit": "working", "PostToolUse": "working", "Stop": "done",
+                "SessionEnd": "end"}.get(event)
+        if event == "Notification":
+            nt = data.get("notification_type", "")
+            kind = "waiting" if nt in ("permission_prompt", "elicitation_dialog") or (
+                not nt and "permission" in data.get("message", "").lower()) else None
+    else:
+        kind = {"PreInvocation": "working", "PostInvocation": "working", "PreToolUse": "working",
+                "SessionStart": None, "Stop": "done"}.get(event)
+    if not kind:
+        return
+
+    def apply(d):
+        sess = d.setdefault("agents", {}).setdefault(src, {})
+        if kind == "end":
+            sess.pop(sid, None)
+            return None
+        s = sess.get(sid) or {"started": now}
+        prev = s.get("state")
+        if kind == "working" and prev != "working":
+            if prev in (None, "done", "error"):
+                s["started"] = now
+        s.update(state=kind, updated=now, label=label or s.get("label") or NAMES_SHORT[src],
+                 msg=data.get("message", "")[:200])
+        sess[sid] = s
+        if kind in ("done", "waiting") and prev != kind:
+            if kind == "done" and prev != "working" and prev != "waiting":
+                return None      # e.g. a Stop with no turn we saw start
+            S.add_event(d, src, kind, label)
+            return (prev, now - s.get("started", now))
+        return None
+
+    r = S.update(apply)
+    if not r or S.looking_at_me():
+        return
+    _, took = r
+    label = label or NAMES_SHORT[src]
+    name = S.NAMES[src]
+    if kind == "done" and took >= MIN_NOTIFY:
+        S.notify("%s · done" % name, "%s — finished after %s" % (label, S.fmt_dur(took)))
+    elif kind == "waiting":
+        S.notify("%s · needs you" % name, "%s — %s" % (label, data.get("message") or "waiting for approval"),
+                 urgency="critical")
+
+
+NAMES_SHORT = {"claude": "claude", "agy": "antigravity"}
+
+
+def main():
+    a = sys.argv[1:]
+    if a[:1] == ["hook"] and len(a) >= 2:
+        src = a[1]
+        raw = sys.stdin.read() if not sys.stdin.isatty() else ""
+        try:
+            data = json.loads(raw) if raw.strip() else {}
+        except Exception:
+            data = {}
+        event = a[2] if len(a) > 2 else data.get("hook_event_name", "")
+        try:
+            hook(src, event, data)
+        except Exception as e:
+            print("futist-signal: %s" % e, file=sys.stderr)
+        if src == "agy":
+            print("{}")          # Antigravity expects a JSON object on stdout
+        return
+    if a[:1] == ["clear"]:
+        def apply(d):
+            for sess in d.get("agents", {}).values():
+                for k in [k for k, v in sess.items() if v.get("state") in ("done", "error")]:
+                    del sess[k]
+            c = d.get("comfy", {})
+            if c.get("state") in ("done", "error"):
+                c["state"] = "idle"
+        S.update(apply)
+        return
+    if a[:1] == ["show"]:
+        print(json.dumps(S.load(), indent=1))
+        return
+    if a[:1] == ["test"] and len(a) == 3:
+        src, kind = a[1], a[2]
+        now = time.time()
+
+        def apply(d):
+            if src == "comfy":
+                d["comfy"] = {"state": kind, "progress": 0.6 if kind == "working" else None,
+                              "step": "18/30" if kind == "working" else "", "queue": 1,
+                              "started": now - 90, "updated": now, "label": "test"}
+            else:
+                d.setdefault("agents", {}).setdefault(src, {})["test"] = {
+                    "state": kind, "started": now - 90, "updated": now, "label": "test", "msg": ""}
+            if kind in ("done", "error", "waiting"):
+                S.add_event(d, src, kind, "test")
+        S.update(apply)
+        return
+    print(__doc__)
+
+
+if __name__ == "__main__":
+    main()

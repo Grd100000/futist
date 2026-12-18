@@ -1,0 +1,13 @@
+#!/bin/sh
+# Push the Futist look to the login screen (Noctalia Greeter), using the lock-screen
+# background instead of the desktop wallpaper. Asks for your password (polkit).
+mode="$(noctalia msg theme-mode-get 2>/dev/null)"; [ "$mode" = light ] || mode=dark
+lock="$HOME/.config/noctalia/futist/lock/lock-$mode.png"
+orig="$(noctalia msg wallpaper-get 2>/dev/null)"
+noctalia msg wallpaper-set "$lock" >/dev/null
+sleep 1
+noctalia msg greeter-sync >/dev/null
+echo "Approve the password prompt; restoring your wallpaper in 25 s..."
+sleep 25
+[ -n "$orig" ] && noctalia msg wallpaper-set "$orig" >/dev/null
+echo done

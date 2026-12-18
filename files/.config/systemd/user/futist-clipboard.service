@@ -1,0 +1,14 @@
+[Unit]
+Description=Futist: clipboard history for the launcher's /clip mode (cliphist; SUPER+V)
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=/usr/bin/cliphist
+
+[Service]
+# text and images, each from its own watcher
+ExecStart=/bin/sh -c 'wl-paste --type text --watch cliphist store & exec wl-paste --type image --watch cliphist store'
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

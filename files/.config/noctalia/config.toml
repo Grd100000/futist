@@ -1,0 +1,237 @@
+[accessibility]
+ui_scale = 1.20
+
+[bar.default]
+# replaced by the Quickshell Futist bar (~/.config/quickshell/futist-bar, futist-bar.service)
+enabled = false
+center = [ "workspaces", "spacer_1", "active_window" ]
+concave_edge_corners = false
+end = [ "media", "spacer_1", "tray", "notifications", "network", "volume", "session" ]
+margin_edge = 0
+margin_ends = 0
+radius_bottom_left = 0
+radius_bottom_right = 0
+radius_top_left = 0
+radius_top_right = 0
+scale = 1.10
+start = [ "launcher", "clock", "spacer_1", "group:g1" ]
+thickness = 35
+border = "outline_variant"
+border_width = 1.0
+shadow = false
+capsule_radius = 0.0
+capsule_border = "outline_variant"
+capsule_border_width = 1.0
+
+    [[bar.default.capsule_group]]
+    border = "outline_variant"
+    fill = "surface_container"
+    id = "g1"
+    members = [ "temp", "sysmon_2", "sysmon_3" ]
+    opacity = 1.0
+    padding = 6.0
+
+[shell]
+font_family = "IBM Plex Mono"
+corner_radius_scale = 0.0
+popup_shadows = false
+clipboard_image_action_command = "swash --stdin --name \"swash-$(date +'%Y-%m-%d_%H:%M:%S').png\""
+launch_apps_as_systemd_services = true
+polkit_agent = false   # Futist has its own (futist-bar/Polkit.qml)
+settings_show_advanced = true
+
+    [shell.greeter_sync]
+    auto_sync = false
+
+    [shell.panel]
+    borders = true
+    border_color = "outline_variant"
+    border_width = 1.0
+    shadow = false
+    transparency_mode = "solid"
+    open_near_click_control_center = true
+    session_placement = "floating"
+    session_position = "center"
+
+    [shell.screenshot]
+    copy_to_clipboard = false
+    pipe_command = "swash --stdin --name \"swash-$(date +'%Y-%m-%d_%H:%M:%S').png\""
+    pipe_to_command = true
+    save_to_file = false
+
+    [[shell.session.actions]]
+    action = "lock"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "1"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "logout"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "2"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "lock_and_suspend"
+    countdown_seconds = 3.0
+    enabled = true
+    shortcut = "3"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "reboot"
+    countdown_seconds = 3.0
+    enabled = true
+    shortcut = "4"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "shutdown"
+    countdown_seconds = 3.0
+    enabled = true
+    shortcut = "5"
+    variant = "destructive"
+
+[system.monitor]
+gpu_poll_seconds = 2
+
+[theme]
+mode = "dark"
+source = "custom"
+custom_palette = "Futist"
+
+    [theme.templates]
+    builtin_ids = [ "btop", "gtk3", "gtk4", "kcolorscheme", "kitty", "qt", "alacritty" ]
+    enable_community_templates = true
+    community_ids = [ "antigravity", "claude-code", "fastfetch" ]
+
+    # The active colour scheme (any source: Futist, built-in, community, wallpaper) for every Futist
+    # piece: resolve.py turns it into ~/.local/state/futist/palette.json and the generated colour
+    # files, then on-theme.sh redraws what depends on it. Runs on every scheme or dark/light change.
+    [theme.templates.user.futist_scheme]
+    input_path = "templates/futist-scheme.json"
+    output_path = "$XDG_STATE_HOME/futist/scheme.json"
+    post_hook = "python3 @HOME@/.config/noctalia/futist/colors/resolve.py && bash @HOME@/.config/noctalia/futist/on-theme.sh"
+
+    # (Hyprland's border colours: resolve.py renders templates/futist-hypr.lua itself, from the
+    # guarded palette, so there is no separate template entry for it.)
+
+[widget.clock]
+color = "secondary"
+format = "{:%H:%M %A %m/%d/%y}"
+
+[widget.launcher]
+color = "secondary"
+
+[widget.media]
+hide_when_no_media = true
+title_scroll = "on_hover"
+
+[widget.network]
+color = "secondary"
+
+[widget.notifications]
+color = "secondary"
+
+[widget.session]
+color = "error"
+
+[widget.spacer_1]
+type = "spacer"
+
+[widget.temp]
+show_value = false
+
+[widget.sysmon_2]
+glyph = "gpu-usage"
+show_value = false
+stat = "gpu_temp"
+type = "sysmon"
+
+[widget.sysmon_3]
+glyph = "cpu-2"
+stat = "ram_used"
+type = "sysmon"
+
+[widget.tray]
+capsule = true
+capsule_fill = "surface_container"
+
+[widget.volume]
+color = "secondary"
+
+[widget.workspaces]
+active_pill_size = 2.5
+capsule = true
+capsule_fill = "surface_container"
+inactive_pill_size = 1.0
+pill_scale = 0.80
+show_labels = false
+
+# Futist wallpapers: light board in light mode, dark board in dark mode
+# (regenerate with: python3 ~/.config/noctalia/futist/make-wallpapers.py)
+[wallpaper]
+fill_mode = "crop"
+directory_light = "@HOME@/Pictures/Wallpapers/Futist/light"
+directory_dark = "@HOME@/Pictures/Wallpapers/Futist/dark"
+transition = [ "fade" ]
+transition_duration = 600
+
+# Futist screensaver (added 2026-12-16): screensaver after 10 min idle, monitor off at 30 min, no lock.
+# Undo: delete this [idle] block, or restore config.toml.bak-2026-12-16-screensaver.
+[idle]
+behavior_order = [ "screensaver", "lock", "screen-off", "lock-and-suspend" ]
+pre_action_fade_seconds = 2.0
+
+[idle.behavior.screensaver]
+action = "none"
+command = "@HOME@/.local/bin/futist-screensaver start"
+resume_command = "@HOME@/.local/bin/futist-screensaver stop"
+enabled = false  # Futist bar handles this (futist-bar/Idle.qml)
+locked_timeout = 0.0
+timeout = 600.0
+
+[idle.behavior.lock]
+action = "lock"
+command = ""
+resume_command = ""
+enabled = false
+locked_timeout = 0.0
+timeout = 900.0
+
+[idle.behavior.screen-off]
+action = "screen_off"
+command = ""
+resume_command = ""
+enabled = false  # Futist bar handles this (futist-bar/Idle.qml)
+locked_timeout = 0.0
+timeout = 1800.0
+
+[idle.behavior.lock-and-suspend]
+action = "lock_and_suspend"
+command = ""
+resume_command = ""
+enabled = false
+locked_timeout = 0.0
+timeout = 2700.0
+
+[osd.kinds]
+# Futist's OSD (futist-bar/Osd.qml, fed by Toggles.qml) draws these instead
+volume = false
+media_volume = false
+media = false
+caffeine = false
+wifi = false
+bluetooth = false
+nightlight = false
+privacy = false
+dnd = false
+power_profile = false
+lock_keys = false
+keyboard_layout = false
+
+[notification]
+# Futist bar (Quickshell) runs the notification service; see futist-bar/Notifs.qml
+enable_daemon = false

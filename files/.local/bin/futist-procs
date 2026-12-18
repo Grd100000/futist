@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Process sampler for the Futist bar's PROCS panel (futist-bar/Procs.qml).
+
+Prints one JSON line every INTERVAL seconds until killed:
+  {"ncpu": 16, "memKiB": 32000000, "procs": [{"pid", "name", "app", "cmd", "user", "mine", "cpu", "rss", "gpu", "vram"}]}
+cpu  = share of the whole machine over the last interval, in % (sums to the bar's CPU figure)
+rss  = resident memory, KiB
+gpu  = NVIDIA SM use in % and vram = framebuffer MiB, from `nvidia-smi pmon` (only processes the
+       driver reports; the desktop itself runs on the integrated GPU)
+Only the top processes for each resource are sent, to keep the lines small.
+"""
+import json, os, pwd, subprocess, sys, time
+
+INTERVAL = 1.5
+TOP = 60
+HZ = os.sysconf("SC_CLK_TCK")
+NCPU = os.cpu_count() or 1
+ME = os.getuid()
+users = {}
+
+
+def user(uid):
+    if uid not in users:
+        try:
+            users[uid] = pwd.getpwuid(uid).pw_name
+        except KeyError:
+            users[uid] = str(uid)
+    return users[uid]
+
+
+def mem_total():
+    with open("/proc/meminfo") as f:
+        for line in f:
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1])
+    return 0
+
+
+def read():
+    out = {}
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open(f"/proc/{d}/stat") as f:
+                st = f.read()
+            comm = st[st.index("(") + 1:st.rindex(")")]
+            rest = st[st.rindex(")") + 2:].split()
+            if rest[0] == "Z":
+                continue
+            ticks = int(rest[11]) + int(rest[12])
+            rss = int(rest[21]) * (os.sysconf("SC_PAGE_SIZE") // 1024)
+            uid = os.stat(f"/proc/{d}").st_uid
+            out[int(d)] = (comm, ticks, rss, uid)
+        except (OSError, ValueError, IndexError):
+            continue
+    return out
+
+
+def cmdline(pid):
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return f.read().replace(b"\0", b" ").decode(errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def app_of(pid, name):
+    # the program behind the process (Firefox's "Isolated Web Co" tabs are /usr/lib/firefox/firefox);
+    # kernel threads and other users' processes we can't read keep their own name
+    try:
+        return os.path.basename(os.readlink(f"/proc/{pid}/exe")).removesuffix(" (deleted)") or name
+    except OSError:
+        return name
+
+
+def name_of(pid, comm, cmd):
+    # comm is cut at 15 chars; prefer the full program name when it starts the same way
+    if cmd:
+        prog = os.path.basename(cmd.split(" ")[0])
+        if prog.startswith(comm) and len(prog) > len(comm):
+            return prog
+    return comm
+
+
+def gpu():
+    res = {}
+    try:
+        txt = subprocess.run(["nvidia-smi", "pmon", "-c", "1", "-s", "um"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return res
+    for line in txt.splitlines():
+        if line.startswith("#"):
+            continue
+        p = line.split()
+        if len(p) < 11 or not p[1].isdigit():
+            continue
+        num = lambda s: float(s) if s.replace(".", "", 1).isdigit() else 0.0
+        res[int(p[1])] = (num(p[3]), num(p[9]))
+    return res
+
+
+def main():
+    total = mem_total()
+    prev, t_prev = read(), time.monotonic()
+    names = {}
+    while True:
+        time.sleep(INTERVAL)
+        cur, t = read(), time.monotonic()
+        dt = max(t - t_prev, 0.1)
+        g = gpu()
+        rows = []
+        for pid, (comm, ticks, rss, uid) in cur.items():
+            p = prev.get(pid)
+            cpu = max(0, ticks - p[1]) / HZ / dt / NCPU * 100 if p and p[0] == comm else 0.0
+            gu, vr = g.get(pid, (0.0, 0.0))
+            rows.append({"pid": pid, "comm": comm, "cpu": round(cpu, 2), "rss": rss, "gpu": gu, "vram": vr, "uid": uid})
+        keep = set()
+        for k in ("cpu", "rss", "gpu", "vram"):
+            for r in sorted(rows, key=lambda r: -r[k])[:TOP]:
+                if r[k] > 0:
+                    keep.add(r["pid"])
+        procs = []
+        for r in rows:
+            if r["pid"] not in keep:
+                continue
+            key = (r["pid"], r["comm"])
+            if key not in names:
+                cmd = cmdline(r["pid"])
+                nm = name_of(r["pid"], r["comm"], cmd)
+                names[key] = (nm, cmd[:200], app_of(r["pid"], nm))
+            name, cmd, app = names[key]
+            procs.append({"pid": r["pid"], "name": name, "app": app, "cmd": cmd, "user": user(r["uid"]), "mine": r["uid"] == ME,
+                          "cpu": r["cpu"], "rss": r["rss"], "gpu": r["gpu"], "vram": r["vram"]})
+        print(json.dumps({"ncpu": NCPU, "memKiB": total, "tasks": len(cur), "procs": procs}), flush=True)
+        names = {k: v for k, v in names.items() if k[0] in cur}
+        prev, t_prev = cur, t
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, BrokenPipeError):
+        sys.stdout = None   # nothing left to flush into a closed pipe
+        os._exit(0)

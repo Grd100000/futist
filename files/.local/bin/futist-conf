@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""futist-conf — read, change and apply Futist's settings (~/.config/futist/futist.toml).
+
+  futist-conf get identity.host        value as stored ("" means detected)
+  futist-conf label identity.host      display value (detected if empty, upper-case)
+  futist-conf json                     all settings, detection filled in (for the bar)
+  futist-conf set apps.browser brave   change one value (then run apply)
+  futist-conf apply                    push the settings to Hyprland, uwsm, services and the renders
+  futist-conf init                     write the file with defaults if it does not exist
+"""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.expanduser("~/.config/noctalia/futist"))
+import futistconf as C  # noqa: E402
+
+HOME = os.path.expanduser("~")
+HYPR_OUT = os.path.join(HOME, ".config/hypr/futist-settings.lua")
+IGPU_LINK = os.path.join(HOME, ".config/uwsm/igpu-card")
+STAMP = os.path.join(HOME, ".cache/futist/applied-renders")
+FUTIST = os.path.join(HOME, ".config/noctalia/futist")
+
+
+def write_if_changed(path, text):
+    try:
+        if open(path).read() == text:
+            return False
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w") as f:
+        f.write(text)
+    os.replace(path + ".tmp", path)
+    return True
+
+
+def lua_str(s):
+    return json.dumps(s)                                         # Lua accepts JSON string escapes we emit
+
+
+def apply_hypr(c):
+    a = c["apps"]
+    text = ("-- Written by futist-conf apply from ~/.config/futist/futist.toml. Edit that file, not this one.\n"
+            "TERMINAL     = %s\nFILE_MANAGER = %s\nBROWSER      = %s\nEDITOR       = %s\nCALCULATOR   = %s\n"
+            % tuple(lua_str(a[k]) for k in ("terminal", "files", "browser", "editor", "calculator")))
+    return write_if_changed(HYPR_OUT, text)
+
+
+def apply_uwsm(c):
+    pci = c["hardware"]["desktop_gpu"].strip()
+    if not pci:
+        if os.path.islink(IGPU_LINK):
+            os.remove(IGPU_LINK)
+            return True
+        return False
+    target = "/dev/dri/by-path/pci-%s-card" % pci
+    if os.path.islink(IGPU_LINK) and os.readlink(IGPU_LINK) == target:
+        return False
+    if os.path.lexists(IGPU_LINK):
+        os.remove(IGPU_LINK)
+    os.symlink(target, IGPU_LINK)
+    return True
+
+
+def unit_state(unit):
+    r = subprocess.run(["systemctl", "--user", "is-enabled", unit], capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+def apply_services(c):
+    changed = []
+    if os.environ.get("FUTIST_NO_SYSTEMD"):                       # installer tests in a scratch $HOME
+        return changed
+    want = dict(SERVICES_WANT(c))
+    for unit, on in want.items():
+        st = unit_state(unit)
+        if st in ("", "not-found") or "No such file" in st:
+            continue                                              # unit not installed here
+        if on and st != "enabled":
+            subprocess.run(["systemctl", "--user", "enable", "--now", unit], capture_output=True)
+            changed.append("+" + unit)
+        elif not on and st == "enabled":
+            subprocess.run(["systemctl", "--user", "disable", "--now", unit], capture_output=True)
+            changed.append("-" + unit)
+    return changed
+
+
+def SERVICES_WANT(c):
+    for (sec, key), unit in C.SERVICES.items():
+        yield unit, bool(c[sec][key])
+    yield "futist-keys.service", c["hardware"]["keyboard"] == "k8pro"
+
+
+def apply_renders(c):
+    """Wallpapers and lock images carry the host and hardware labels: re-render when those change."""
+    key = json.dumps([C.label("identity.host", c), C.label("identity.name", c) if c["identity"]["name"] else "",
+                      C.label("hardware.gpu_label", c), C.label("hardware.cpu_label", c)])
+    h = hashlib.sha1(key.encode()).hexdigest()
+    try:
+        if open(STAMP).read() == h:
+            return False
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(STAMP), exist_ok=True)
+    with open(STAMP, "w") as f:
+        f.write(h)
+    jobs = [os.path.join(FUTIST, "make-wallpapers.py"), os.path.join(FUTIST, "lock/make-lock.py")]
+    cmd = " ; ".join("python3 %s >/dev/null 2>&1" % j for j in jobs if os.path.exists(j))
+    if cmd:
+        subprocess.Popen(["sh", "-c", cmd], start_new_session=True)
+    return True
+
+
+def apply():
+    c = C.load()
+    if not os.path.exists(C.PATH):
+        C.save(c)
+    done = []
+    if apply_hypr(c):
+        done.append("hyprland apps")
+    if apply_uwsm(c):
+        done.append("desktop GPU (takes effect at next login)")
+    done += apply_services(c)
+    if apply_renders(c):
+        done.append("wallpaper + lock re-render")
+    print("applied: " + (", ".join(done) if done else "nothing changed"))
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    cmd, args = argv[0], argv[1:]
+    if cmd == "get":
+        v = C.get(args[0])
+        print(json.dumps(v) if isinstance(v, bool) else v)
+    elif cmd == "label":
+        print(C.label(args[0]))
+    elif cmd == "json":
+        print(json.dumps(C.resolved()))
+    elif cmd == "set":
+        c = C.load()
+        sec, _, key = args[0].partition(".")
+        c[sec][key] = C.coerce(args[0], " ".join(args[1:]))
+        C.save(c)
+    elif cmd == "init":
+        if not os.path.exists(C.PATH):
+            C.save(C.load())
+        print(C.PATH)
+    elif cmd == "apply":
+        apply()
+    else:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (KeyError, ValueError, IndexError) as e:
+        print("futist-conf: %s" % e, file=sys.stderr)
+        sys.exit(2)

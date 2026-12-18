@@ -1,0 +1,440 @@
+/* FUTIST // GTK 3 apps (adw-gtk3), including the file picker most apps open
+ * Same rules as gtk4.css, written for GTK 3's widget names. Imported from ~/.config/gtk-3.0/gtk.css.
+ */
+
+@define-color futist_line mix(@window_bg_color, @window_fg_color, 0.16);
+@define-color futist_hover mix(@window_bg_color, @window_fg_color, 0.07);
+@define-color futist_raised mix(@window_bg_color, @window_fg_color, 0.11);
+@define-color futist_select mix(@window_bg_color, @accent_bg_color, 0.22);
+@define-color futist_dim mix(@window_bg_color, @window_fg_color, 0.62);
+
+/* ------------------------------------------------------------------ type */
+window, tooltip, popover, menu {
+  font-family: "IBM Plex Sans";
+}
+.monospace, textview.monospace { font-family: "IBM Plex Mono"; }
+
+/* ------------------------------------------------------------------ square corners */
+window, decoration, window.csd, window.solid-csd, .titlebar, headerbar,
+button, entry, spinbutton, combobox button, .linked > *, list, row, frame > border,
+popover, popover.background, menu, .menu, .context-menu, menuitem, tooltip, tooltip.background,
+check, radio, switch, switch slider, scale trough, scale highlight, scale slider,
+progressbar trough, progressbar progress, levelbar trough, levelbar block,
+notebook > header > tabs > tab, placessidebar row, flowboxchild, modelbutton, .sidebar row, infobar, .app-notification,
+treeview.view, iconview, calendar, scrolledwindow, textview, messagedialog .dialog-action-area button {
+  border-radius: 0;
+}
+decoration { box-shadow: 0 0 0 1px @futist_line; }
+
+/* ------------------------------------------------------------------ title bars */
+headerbar, .titlebar {
+  box-shadow: inset 0 -1px @futist_line;
+  background-image: linear-gradient(to right, @accent_bg_color, transparent 38%);
+  background-size: 100% 1px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+headerbar .title, .titlebar .title {
+  font-family: "IBM Plex Sans Condensed";
+  font-weight: 700;
+  font-style: italic;
+}
+headerbar .subtitle { font-family: "IBM Plex Mono"; font-size: 0.85em; }
+headerbar button.titlebutton:hover { background-color: @futist_hover; }
+headerbar button.titlebutton.close:hover, .titlebar button.titlebutton.close:hover {
+  background-color: @destructive_bg_color;
+  color: @window_bg_color;
+}
+
+/* ------------------------------------------------------------------ buttons */
+button { transition: background-color 120ms cubic-bezier(0.23, 1, 0.32, 1), background-image 120ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 120ms cubic-bezier(0.23, 1, 0.32, 1), color 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+button.suggested-action, button.text-button {
+  font-family: "IBM Plex Sans Condensed";
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ fields */
+entry, spinbutton {
+  box-shadow: inset 0 0 0 1px @futist_line;
+  font-family: "IBM Plex Mono";
+}
+entry:focus, spinbutton:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px @accent_bg_color, inset 3px 0 @accent_bg_color;
+}
+
+/* ------------------------------------------------------------------ lists and selections */
+row:selected, placessidebar row:selected, .sidebar row:selected,
+iconview:selected, flowboxchild:selected {
+  background-color: @futist_select;
+  color: @window_fg_color;
+}
+/* tree views select cell by cell, so no side bar there (it would repeat in every column) */
+treeview.view:selected {
+  background-color: @futist_select;
+  color: @window_fg_color;
+}
+row:hover:not(:selected), treeview.view:hover:not(:selected) { background-color: @futist_hover; }
+treeview.view header button {
+  font-family: "IBM Plex Mono";
+  font-size: 0.85em;
+  letter-spacing: 0.06em;
+}
+placessidebar, .sidebar { font-family: "IBM Plex Sans Condensed"; font-size: 1.04em; }
+
+/* ------------------------------------------------------------------ menus, popovers, tooltips */
+menu, .menu, .context-menu, popover {
+  box-shadow: 0 0 0 1px @futist_line;
+}
+menu menuitem:hover, .menu menuitem:hover, popover modelbutton:hover {
+  background-color: @futist_hover;
+  color: @window_fg_color;
+}
+
+/* ------------------------------------------------------------------ switches, checks, sliders */
+switch slider { box-shadow: none; }
+check, radio { box-shadow: inset 0 0 0 1px @futist_line; }
+check:checked, radio:checked { box-shadow: none; }
+scale slider { background-color: @accent_bg_color; box-shadow: none; min-width: 10px; min-height: 18px; }
+scale highlight, progressbar progress, levelbar block.filled { background-color: @accent_bg_color; }
+
+/* ------------------------------------------------------------------ tabs */
+notebook > header > tabs > tab label { font-family: "IBM Plex Sans Condensed"; font-weight: 700; }
+
+/* ------------------------------------------------------------------ selection and scrollbars */
+selection, *:selected selection, text selection { background-color: alpha(@accent_bg_color, 0.35); }
+scrollbar slider { border-radius: 0; }
+
+/* >>> slant: generated by slant.py, edit there */
+
+/* buttons: a raised block at rest, flat ones (bars, toolbars) show nothing until hovered */
+button {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_raised 53%), linear-gradient(@futist_raised, @futist_raised), linear-gradient(to top left, transparent 47%, @futist_raised 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+button.flat,
+headerbar button,
+.titlebar button,
+toolbar button,
+.inline-toolbar button,
+actionbar button,
+popover button.flat,
+notebook > header > tabs > tab button {
+  background-image: none;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+button:hover,
+button.flat:hover,
+headerbar button:hover,
+.titlebar button:hover,
+toolbar button:hover,
+.inline-toolbar button:hover,
+actionbar button:hover,
+popover button.flat:hover,
+notebook > header > tabs > tab button:hover {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_hover 53%), linear-gradient(@futist_hover, @futist_hover), linear-gradient(to top left, transparent 47%, @futist_hover 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+button:active,
+button.flat:active,
+headerbar button:active,
+.titlebar button:active,
+toolbar button:active,
+.inline-toolbar button:active,
+actionbar button:active,
+popover button.flat:active,
+notebook > header > tabs > tab button:active {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+button:checked,
+button.flat:checked,
+headerbar button:checked,
+.titlebar button:checked,
+toolbar button:checked,
+.inline-toolbar button:checked,
+actionbar button:checked,
+popover button.flat:checked,
+notebook > header > tabs > tab button:checked {
+  background-color: transparent;
+  background-image: linear-gradient(@accent_bg_color, @accent_bg_color), linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: calc(100% - 8px) 2px, 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left bottom, left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+button.suggested-action,
+button.suggested-action:hover,
+button.suggested-action:active,
+button.suggested-action:checked {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @accent_bg_color 53%), linear-gradient(@accent_bg_color, @accent_bg_color), linear-gradient(to top left, transparent 47%, @accent_bg_color 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+  color: @accent_fg_color;
+}
+
+button.destructive-action,
+button.destructive-action:hover,
+button.destructive-action:active,
+button.destructive-action:checked {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @destructive_bg_color 53%), linear-gradient(@destructive_bg_color, @destructive_bg_color), linear-gradient(to top left, transparent 47%, @destructive_bg_color 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+  color: @destructive_fg_color;
+}
+
+button.text-button,
+button.pill {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* small parts that stay square or flat */
+headerbar button.titlebutton,
+.titlebar button.titlebutton,
+spinbutton button,
+scrollbar button,
+treeview header button,
+notebook > header > tabs > arrow,
+entry button,
+headerbar .titlebar button.titlebutton,
+headerbar spinbutton button,
+headerbar scrollbar button,
+headerbar treeview header button,
+headerbar notebook > header > tabs > arrow,
+headerbar entry button,
+.titlebar headerbar button.titlebutton,
+.titlebar spinbutton button,
+.titlebar scrollbar button,
+.titlebar treeview header button,
+.titlebar notebook > header > tabs > arrow,
+.titlebar entry button,
+toolbar headerbar button.titlebutton,
+toolbar .titlebar button.titlebutton,
+toolbar spinbutton button,
+toolbar scrollbar button,
+toolbar treeview header button,
+toolbar notebook > header > tabs > arrow,
+toolbar entry button,
+.inline-toolbar headerbar button.titlebutton,
+.inline-toolbar .titlebar button.titlebutton,
+.inline-toolbar spinbutton button,
+.inline-toolbar scrollbar button,
+.inline-toolbar treeview header button,
+.inline-toolbar notebook > header > tabs > arrow,
+.inline-toolbar entry button,
+actionbar headerbar button.titlebutton,
+actionbar .titlebar button.titlebutton,
+actionbar spinbutton button,
+actionbar scrollbar button,
+actionbar treeview header button,
+actionbar notebook > header > tabs > arrow,
+actionbar entry button,
+headerbar button.titlebutton:hover,
+.titlebar button.titlebutton:hover,
+spinbutton button:hover,
+scrollbar button:hover,
+treeview header button:hover,
+notebook > header > tabs > arrow:hover,
+entry button:hover,
+headerbar .titlebar button.titlebutton:hover,
+headerbar spinbutton button:hover,
+headerbar scrollbar button:hover,
+headerbar treeview header button:hover,
+headerbar notebook > header > tabs > arrow:hover,
+headerbar entry button:hover,
+.titlebar headerbar button.titlebutton:hover,
+.titlebar spinbutton button:hover,
+.titlebar scrollbar button:hover,
+.titlebar treeview header button:hover,
+.titlebar notebook > header > tabs > arrow:hover,
+.titlebar entry button:hover,
+toolbar headerbar button.titlebutton:hover,
+toolbar .titlebar button.titlebutton:hover,
+toolbar spinbutton button:hover,
+toolbar scrollbar button:hover,
+toolbar treeview header button:hover,
+toolbar notebook > header > tabs > arrow:hover,
+toolbar entry button:hover,
+.inline-toolbar headerbar button.titlebutton:hover,
+.inline-toolbar .titlebar button.titlebutton:hover,
+.inline-toolbar spinbutton button:hover,
+.inline-toolbar scrollbar button:hover,
+.inline-toolbar treeview header button:hover,
+.inline-toolbar notebook > header > tabs > arrow:hover,
+.inline-toolbar entry button:hover,
+actionbar headerbar button.titlebutton:hover,
+actionbar .titlebar button.titlebutton:hover,
+actionbar spinbutton button:hover,
+actionbar scrollbar button:hover,
+actionbar treeview header button:hover,
+actionbar notebook > header > tabs > arrow:hover,
+actionbar entry button:hover,
+headerbar button.titlebutton:active,
+.titlebar button.titlebutton:active,
+spinbutton button:active,
+scrollbar button:active,
+treeview header button:active,
+notebook > header > tabs > arrow:active,
+entry button:active,
+headerbar .titlebar button.titlebutton:active,
+headerbar spinbutton button:active,
+headerbar scrollbar button:active,
+headerbar treeview header button:active,
+headerbar notebook > header > tabs > arrow:active,
+headerbar entry button:active,
+.titlebar headerbar button.titlebutton:active,
+.titlebar spinbutton button:active,
+.titlebar scrollbar button:active,
+.titlebar treeview header button:active,
+.titlebar notebook > header > tabs > arrow:active,
+.titlebar entry button:active,
+toolbar headerbar button.titlebutton:active,
+toolbar .titlebar button.titlebutton:active,
+toolbar spinbutton button:active,
+toolbar scrollbar button:active,
+toolbar treeview header button:active,
+toolbar notebook > header > tabs > arrow:active,
+toolbar entry button:active,
+.inline-toolbar headerbar button.titlebutton:active,
+.inline-toolbar .titlebar button.titlebutton:active,
+.inline-toolbar spinbutton button:active,
+.inline-toolbar scrollbar button:active,
+.inline-toolbar treeview header button:active,
+.inline-toolbar notebook > header > tabs > arrow:active,
+.inline-toolbar entry button:active,
+actionbar headerbar button.titlebutton:active,
+actionbar .titlebar button.titlebutton:active,
+actionbar spinbutton button:active,
+actionbar scrollbar button:active,
+actionbar treeview header button:active,
+actionbar notebook > header > tabs > arrow:active,
+actionbar entry button:active,
+headerbar button.titlebutton:checked,
+.titlebar button.titlebutton:checked,
+spinbutton button:checked,
+scrollbar button:checked,
+treeview header button:checked,
+notebook > header > tabs > arrow:checked,
+entry button:checked,
+headerbar .titlebar button.titlebutton:checked,
+headerbar spinbutton button:checked,
+headerbar scrollbar button:checked,
+headerbar treeview header button:checked,
+headerbar notebook > header > tabs > arrow:checked,
+headerbar entry button:checked,
+.titlebar headerbar button.titlebutton:checked,
+.titlebar spinbutton button:checked,
+.titlebar scrollbar button:checked,
+.titlebar treeview header button:checked,
+.titlebar notebook > header > tabs > arrow:checked,
+.titlebar entry button:checked,
+toolbar headerbar button.titlebutton:checked,
+toolbar .titlebar button.titlebutton:checked,
+toolbar spinbutton button:checked,
+toolbar scrollbar button:checked,
+toolbar treeview header button:checked,
+toolbar notebook > header > tabs > arrow:checked,
+toolbar entry button:checked,
+.inline-toolbar headerbar button.titlebutton:checked,
+.inline-toolbar .titlebar button.titlebutton:checked,
+.inline-toolbar spinbutton button:checked,
+.inline-toolbar scrollbar button:checked,
+.inline-toolbar treeview header button:checked,
+.inline-toolbar notebook > header > tabs > arrow:checked,
+.inline-toolbar entry button:checked,
+actionbar headerbar button.titlebutton:checked,
+actionbar .titlebar button.titlebutton:checked,
+actionbar spinbutton button:checked,
+actionbar scrollbar button:checked,
+actionbar treeview header button:checked,
+actionbar notebook > header > tabs > arrow:checked,
+actionbar entry button:checked {
+  background-image: none;
+  box-shadow: none;
+}
+
+/* selected rows, menu rows, tabs: the launcher's slanted selection */
+row:selected,
+placessidebar row:selected,
+.sidebar row:selected,
+flowboxchild:selected {
+  background-color: transparent;
+  background-image: linear-gradient(@accent_bg_color, @accent_bg_color), linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: calc(100% - 8px) 2px, 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left bottom, left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+placessidebar row:hover:not(:selected),
+.sidebar row:hover:not(:selected),
+flowboxchild:hover:not(:selected),
+menu menuitem:hover,
+.menu menuitem:hover,
+popover modelbutton:hover,
+notebook > header > tabs > tab:hover:not(:checked) {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_hover 53%), linear-gradient(@futist_hover, @futist_hover), linear-gradient(to top left, transparent 47%, @futist_hover 53%);
+  background-size: 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+notebook > header > tabs > tab:checked,
+stackswitcher > button:checked {
+  background-color: transparent;
+  background-image: linear-gradient(@accent_bg_color, @accent_bg_color), linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: calc(100% - 8px) 2px, 8px 100%, calc(100% - 14px) 100%, 8px 100%;
+  background-position: left bottom, left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+tooltip,
+tooltip.background {
+  background-color: transparent;
+  background-image: linear-gradient(to bottom right, transparent 47%, @futist_select 53%), linear-gradient(@futist_select, @futist_select), linear-gradient(to top left, transparent 47%, @futist_select 53%);
+  background-size: 10px 100%, calc(100% - 18px) 100%, 10px 100%;
+  background-position: left center, center, right center;
+  background-repeat: no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 6px 18px;
+}
+
+/* <<< slant */

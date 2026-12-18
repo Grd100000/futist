@@ -1,0 +1,20 @@
+-- CachyOS Hyprland Configuration
+
+require("config.animations")
+require("config.autostart")
+require("config.colors")
+require("config.decorations")
+require("config.variables")
+pcall(require, "futist-settings")   -- apps from ~/.config/futist/futist.toml (written by futist-conf apply)
+require("config.environment")
+require("config.inputs")
+require("config.binds")
+require("config.snap")
+require("config.floatfollow")
+require("config.misc")
+require("config.monitors")
+require("config.windowrules")
+require("config.workspaces")
+
+-- Futist theme: border colors rendered by Noctalia from the Futist palette (light/dark)
+pcall(require, "futist-colors")

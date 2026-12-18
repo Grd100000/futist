@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Futist Settings
+Comment=Name, hardware, apps and features of the Futist desktop
+Exec=qs -c futist-bar ipc call settings toggle
+Icon=preferences-desktop
+Categories=Settings;
+Keywords=futist;settings;config;preferences;

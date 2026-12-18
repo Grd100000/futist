@@ -1,0 +1,25 @@
+export BROWSER=firefox
+export TERM=xterm-kitty
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_QPA_PLATFORMTHEME="qt6ct"
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export HYPRCURSOR_THEME="Bibata-Modern-Ice"
+export HYPRCURSOR_SIZE=24
+export XCURSOR_THEME="Bibata-Modern-Ice"
+export XCURSOR_SIZE=24
+
+# If you have an NVIDIA GPU uncommment the following lines
+# export GBM_BACKEND=nvidia-drm # force GBM as a backend
+# --- desktop GPU: hardware.desktop_gpu in ~/.config/futist/futist.toml (futist-conf apply links igpu-card) ---
+# Monitor plugged into that GPU -> Hyprland and apps render on it, leaving the NVIDIA card free for CUDA / AI.
+# Otherwise, with an NVIDIA card, the NVIDIA GL / VA-API libraries are used.
+_futist_gpu=$(readlink "$HOME/.config/uwsm/igpu-card" 2>/dev/null | sed -n 's|.*/pci-\(.*\)-card$|\1|p')
+if [ -n "$_futist_gpu" ] && grep -qsx connected /sys/bus/pci/devices/"$_futist_gpu"/drm/card*/card*-*/status; then
+    export AQ_DRM_DEVICES="$HOME/.config/uwsm/igpu-card"
+elif command -v nvidia-smi >/dev/null 2>&1; then
+    export __GLX_VENDOR_LIBRARY_NAME=nvidia
+    export LIBVA_DRIVER_NAME=nvidia
+fi
+unset _futist_gpu
+# --- end desktop GPU ---
+# export __GL_GSYNC_ALLOWED=1 # Controls if G-Sync capable monitors should use Variable Refresh Rate (VRR)
