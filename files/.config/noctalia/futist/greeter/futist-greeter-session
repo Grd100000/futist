@@ -1,0 +1,36 @@
+#!/bin/sh
+# Futist login screen: greetd runs this as the greeter user (/etc/greetd/config.toml, default_session).
+# Starts a bare Hyprland that shows qml/shell.qml. Logs: journalctl -t futist-greeter
+# If the login screen crashes (or Hyprland fails), it falls back to Noctalia's login screen, so a broken
+# Futist login never locks you out.
+S=/usr/local/share/futist-greeter
+R="${XDG_RUNTIME_DIR:-/tmp}"
+
+# --inner: inside the greeter's Hyprland (hyprland.lua) -- run the login screen, then end that Hyprland
+if [ "${1:-}" = --inner ]; then
+    qs -p "$S/qml/shell.qml" || touch "$R/futist-greeter-failed"
+    hyprctl dispatch 'hl.dsp.exit()' >/dev/null
+    exit 0
+fi
+
+[ -f "$S/env" ] && . "$S/env"          # DESKTOP_GPU=<pci address> from hardware.desktop_gpu
+
+# same GPU choice as the desktop (~/.config/uwsm/env): the desktop GPU when a monitor is plugged into it
+if [ -n "${DESKTOP_GPU:-}" ] && grep -qsx connected /sys/bus/pci/devices/"$DESKTOP_GPU"/drm/card*/card*-*/status; then
+    # through a link: AQ_DRM_DEVICES is a colon-separated list, and the by-path name has colons in it
+    ln -sfn "/dev/dri/by-path/pci-$DESKTOP_GPU-card" "$R/futist-greeter-gpu"
+    export AQ_DRM_DEVICES="$R/futist-greeter-gpu"
+elif command -v nvidia-smi >/dev/null 2>&1; then
+    export __GLX_VENDOR_LIBRARY_NAME=nvidia LIBVA_DRIVER_NAME=nvidia
+fi
+export XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=wayland XCURSOR_SIZE=24
+
+rm -f "$R/futist-greeter-failed" "$R/futist-greeter-launched"
+systemd-cat -t futist-greeter -- Hyprland -c "$S/hyprland.lua"
+rc=$?
+# a clean login leaves futist-greeter-launched: then greetd must get the exit at once to start the session
+if [ ! -e "$R/futist-greeter-launched" ] && { [ "$rc" -ne 0 ] || [ -e "$R/futist-greeter-failed" ]; }; then
+    echo "futist-greeter failed (Hyprland exit $rc); falling back to Noctalia's login screen" | systemd-cat -t futist-greeter -p warning
+    [ -x /usr/bin/noctalia-greeter-session ] && exec /usr/bin/noctalia-greeter-session
+fi
+exit "$rc"

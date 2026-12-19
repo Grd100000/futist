@@ -1,6 +1,15 @@
 #!/bin/sh
-# Push the Futist look to the login screen (Noctalia Greeter), using the lock-screen
-# background instead of the desktop wallpaper. Asks for your password (polkit).
+# Push the Futist look (colours, light/dark, portrait, machine label) to the login screen.
+# Asks for your password (polkit).
+#   Futist login screen installed (~/.config/noctalia/futist/greeter/install.sh): rebuilds its look and
+#   copies it in with futist-greeter-apply.
+#   Otherwise (Noctalia's login screen): pushes Noctalia's appearance, with the lock-screen background
+#   instead of the desktop wallpaper.
+if [ -x /usr/local/bin/futist-greeter-apply ]; then
+    stage="$(python3 "$HOME/.config/noctalia/futist/greeter/make-assets.py")" || exit 1
+    pkexec /usr/local/bin/futist-greeter-apply "$stage"
+    exit $?
+fi
 mode="$(noctalia msg theme-mode-get 2>/dev/null)"; [ "$mode" = light ] || mode=dark
 lock="$HOME/.config/noctalia/futist/lock/lock-$mode.png"
 orig="$(noctalia msg wallpaper-get 2>/dev/null)"

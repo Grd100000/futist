@@ -55,8 +55,11 @@ Click CPU, RAM, GPU or VRAM in the bar to see what's using it.
   there, and turn PORTRAIT PANEL on in SETTINGS → FEATURES. To record which tool made a clip, tag it:
   `ffmpeg -i in.mp4 -c copy -metadata comment="<tool> · idle loop" out.mp4`.
 - **Optional extras** (need your password, run them yourself): the Limine boot menu theme
-  (`sudo ~/.config/noctalia/futist/boot/limine/install.sh`) and the login screen background
-  (`futist-greeter-sync`).
+  (`sudo ~/.config/noctalia/futist/boot/limine/install.sh`) and the Futist login screen for greetd
+  (`sudo ~/.config/noctalia/futist/greeter/install.sh`; it keeps your old greetd config and
+  `greeter/uninstall.sh` puts it back). After a theme change, `futist-greeter-sync` updates the login
+  screen's look. If the Futist login screen fails to start, it falls back to Noctalia's; a text
+  login is always on Ctrl+Alt+F2.
 
 ## Uninstall
 

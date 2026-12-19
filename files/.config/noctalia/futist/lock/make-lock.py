@@ -28,6 +28,7 @@ RIGHT = SW - 70
 
 def make(mode, clip, pos, kind="lock", out=None):
     boot = kind == "boot"
+    login = kind == "login"          # the Futist login screen (greeter/): USER and SESSION values are drawn live
     r = R.Renderer([clip], mode)
     p = r.pal
     face, ink, ink2, acc, linec = p["face"], p["ink"], p["ink2"], p["accent"], p["line"]
@@ -53,11 +54,12 @@ def make(mode, clip, pos, kind="lock", out=None):
         R.line(cr, cx, cy, cx + 22 * sx, cy, ink2, 1.6)
         R.line(cr, cx, cy, cx, cy + 22 * sy, ink2, 1.6)
     R.text(cr, PX, PY - 22, "FIG. 01 // " + clip.title.upper(), 11, ink2, bold=True, spacing=1.3)
-    R.text(cr, PX + S.PW, PY - 22, "STANDBY" if boot else "HOLD", 11, ink2, anchor="right", spacing=1.3)
+    R.text(cr, PX + S.PW, PY - 22, "STANDBY" if boot or login else "HOLD", 11, ink2, anchor="right", spacing=1.3)
 
     x = PX + S.PW + 110
     y = PY + 40
-    R.text(cr, x, y, "FUTIST // BOOT" if boot else "FUTIST // LOCKED", 13, ink2, bold=True, spacing=2.4)
+    R.text(cr, x, y, "FUTIST // BOOT" if boot else "FUTIST // LOGIN" if login else "FUTIST // LOCKED", 13, ink2,
+           bold=True, spacing=2.4)
     box_w = 12
     R.box(cr, RIGHT - box_w, y - 11, box_w, box_w, acc)       # status light
     R.line(cr, x, y + 16, RIGHT, y + 16, linec, 1)
@@ -66,17 +68,25 @@ def make(mode, clip, pos, kind="lock", out=None):
         R.text(cr, x - 6, y + 250, "FUTIST", 196, ink, font=R.MONO, bold=True, spacing=-4)
         R.text(cr, x, y + 312, "CACHYOS  ·  HYPRLAND  ·  NOCTALIA", 17, acc, bold=True, spacing=0.8)
     R.line(cr, x, y + 352, RIGHT, y + 352, linec, 1)
-    R.text(cr, x, y + 392, "SESSION", 13, ink2, bold=True, spacing=1.6)
-    R.text(cr, x + 150, y + 392, WHO + "  //  HYPRLAND", 17, ink2, spacing=0.6)
-    R.text(cr, x, y + 426, "STATUS", 13, ink2, bold=True, spacing=1.6)
-    if boot:
+    if login:
+        R.text(cr, x, y + 392, "USER", 13, ink2, bold=True, spacing=1.6)
+        R.text(cr, x, y + 426, "SESSION", 13, ink2, bold=True, spacing=1.6)
+        R.box(cr, x, y + 446, (RIGHT - x) * 0.22, 3, acc)
+    else:
+        R.text(cr, x, y + 392, "SESSION", 13, ink2, bold=True, spacing=1.6)
+        R.text(cr, x + 150, y + 392, WHO + "  //  HYPRLAND", 17, ink2, spacing=0.6)
+        R.text(cr, x, y + 426, "STATUS", 13, ink2, bold=True, spacing=1.6)
+    if login:
+        pass
+    elif boot:
         R.text(cr, x + 150, y + 426, "STARTING", 17, ink, spacing=0.6)
         # the boot splash draws its progress cells and messages below this
     else:
         R.text(cr, x + 150, y + 426, "LOCKED  //  ENTER PASSWORD TO RESUME", 17, ink, spacing=0.6)
         R.box(cr, x, y + 446, (RIGHT - x) * 0.22, 3, acc)
     # the password box widget sits below this
-    R.text(cr, x, PY + S.PH - 4, "POWER ON  ·  SELF TEST  ·  MOUNT  ·  SESSION" if boot else "AUTH  ·  PAM  ·  FINGERPRINT",
+    R.text(cr, x, PY + S.PH - 4, "POWER ON  ·  SELF TEST  ·  MOUNT  ·  SESSION" if boot
+           else "AUTH  ·  GREETD  ·  SESSION" if login else "AUTH  ·  PAM  ·  FINGERPRINT",
            12, ink2, spacing=1.8, alpha=0.8)
 
     tx, ty = RIGHT, PY + S.PH - 260
@@ -95,6 +105,10 @@ def make(mode, clip, pos, kind="lock", out=None):
 if __name__ == "__main__":
     roster = R.load_roster()
     clip = R.Clip(roster[0]["key"], roster[0]["path"], roster[0]["name"]) if roster else R.BlankClip()
+    if len(sys.argv) > 2 and sys.argv[1] == "--login":       # make-lock.py --login OUTDIR  (greeter assets)
+        for m in ("dark", "light"):
+            print(make(m, clip, 6.0, kind="login", out=os.path.join(sys.argv[2], "login-%s.png" % m)))
+        sys.exit(0)
     for m in ("dark", "light"):
         print(make(m, clip, 6.0))
     # kind="boot" draws the earlier ledger-style boot background (replaced by ../boot/make-boot.py)

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Root helper for futist-greeter-sync (run through pkexec): copies the login screen's look from a staging
+# folder into /usr/local/share/futist-greeter/assets. Takes only these four files, only regular files,
+# PNGs that are PNGs and JSON that parses.
+set -eu
+src="${1:?usage: futist-greeter-apply STAGING_DIR}"
+dst=/usr/local/share/futist-greeter/assets
+[ -d "$dst" ] || { echo "the Futist login screen is not installed" >&2; exit 1; }
+for f in login-dark.png login-light.png palette.json meta.json; do
+    p="$src/$f"
+    [ -f "$p" ] && [ ! -L "$p" ] || { echo "missing $f" >&2; exit 1; }
+    [ "$(stat -c %s "$p")" -lt 20000000 ] || { echo "$f too big" >&2; exit 1; }
+    case "$f" in
+        *.png)  head -c 8 "$p" | od -An -tx1 | tr -d ' \n' | grep -qx 89504e470d0a1a0a || { echo "$f is not a PNG" >&2; exit 1; } ;;
+        *.json) python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$p" || { echo "$f is not JSON" >&2; exit 1; } ;;
+    esac
+done
+for f in login-dark.png login-light.png palette.json meta.json; do
+    install -m 644 -o root -g root "$src/$f" "$dst/$f.new" && mv -f "$dst/$f.new" "$dst/$f"
+done
+echo "login screen look updated"
