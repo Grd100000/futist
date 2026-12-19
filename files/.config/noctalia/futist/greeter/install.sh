@@ -35,7 +35,14 @@ install -m 755 "$HERE/futist-greeter-apply" /usr/local/bin/futist-greeter-apply
 /usr/local/bin/futist-greeter-apply "$STAGE" >/dev/null
 
 echo "checking the compositor config..."
-sudo -u greeter Hyprland --verify-config -c "$S/hyprland.lua" 2>&1 | grep -q "config ok" || { echo "Hyprland rejected $S/hyprland.lua; greetd left unchanged" >&2; exit 1; }
+# as the greeter user, with a throwaway runtime folder (Hyprland refuses to run without one; greetd's
+# login gives the real one)
+rt="$(mktemp -d)"; chown greeter: "$rt"; chmod 700 "$rt"
+out="$(cd / && sudo -u greeter env XDG_RUNTIME_DIR="$rt" Hyprland --verify-config -c "$S/hyprland.lua" 2>&1)"
+rm -rf "$rt"
+printf '%s\n' "$out" | grep -q "config ok" || {
+    printf '%s\n' "$out" | tail -5 >&2
+    echo "Hyprland rejected $S/hyprland.lua; greetd left unchanged" >&2; exit 1; }
 
 C=/etc/greetd/config.toml
 [ -f "$C.pre-futist" ] || cp -p "$C" "$C.pre-futist"
