@@ -54,6 +54,12 @@ ShellRoot {
         function page(name: string): void { Panels.toggle("control", name) }
         function close(): void { Panels.close() }
     }
+    // Bluetooth pairing questions from futist-bt-agent: show them on the BLUETOOTH page
+    IpcHandler {
+        target: "bluetooth"
+        function ask(): void { BtAgent.reload(); Panels.show("control", "bluetooth") }
+        function cancel(): void { BtAgent.clear() }
+    }
     // notifications: game mode and scripts use these
     IpcHandler {
         target: "notify"

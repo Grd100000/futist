@@ -1,0 +1,12 @@
+[Unit]
+Description=Futist: Bluetooth pairing agent (pairing questions on Futist's BLUETOOTH page, not Noctalia's)
+PartOf=graphical-session.target
+After=graphical-session.target bluetooth.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.config/noctalia/futist/bluetooth/futist-bt-agent.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

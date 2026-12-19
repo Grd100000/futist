@@ -38,7 +38,7 @@ PanelWindow {
     Connections { target: FutistConf; function onConfChanged() { if (win.status) { win.status = "SAVED  ·  APPLIED"; statusTimer.restart() } } }
     Timer { id: statusTimer; interval: 2500; onTriggered: win.status = "" }
 
-    // what each tab shows; type: text | choice | toggle | action
+    // what each tab shows; type: text | choice | toggle | action | app
     readonly property var fields: ({
         you: [
             { key: "identity.name", label: "NAME", type: "text", ph: (Quickshell.env("USER") || "").toUpperCase(),
@@ -61,11 +61,11 @@ PanelWindow {
               options: [["none", "NONE"], ["k8pro", "KEYCHRON K8 PRO"]], hint: "PER-KEY LIGHT THAT FOLLOWS THE THEME AND THE MUSIC" }
         ],
         apps: [
-            { key: "apps.terminal", label: "TERMINAL", type: "text", ph: "kitty", hint: "COMMAND THE KEYBINDS RUN" },
-            { key: "apps.files", label: "FILE MANAGER", type: "text", ph: "nautilus", hint: "COMMAND THE KEYBINDS RUN" },
-            { key: "apps.browser", label: "BROWSER", type: "text", ph: "firefox", hint: "COMMAND THE KEYBINDS RUN" },
-            { key: "apps.editor", label: "TEXT EDITOR", type: "text", ph: "gnome-text-editor", hint: "COMMAND THE KEYBINDS RUN" },
-            { key: "apps.calculator", label: "CALCULATOR", type: "text", ph: "gnome-calculator", hint: "COMMAND THE KEYBINDS RUN" }
+            { key: "apps.terminal", label: "TERMINAL", type: "app", ph: "kitty", hint: "SUPER + ENTER  ·  INSTALLED APPS, OR OTHER…" },
+            { key: "apps.files", label: "FILE MANAGER", type: "app", ph: "nautilus", hint: "SUPER + E  ·  INSTALLED APPS, OR OTHER…" },
+            { key: "apps.browser", label: "BROWSER", type: "app", ph: "firefox", hint: "SUPER + W  ·  INSTALLED APPS, OR OTHER…" },
+            { key: "apps.editor", label: "TEXT EDITOR", type: "app", ph: "gnome-text-editor", hint: "SUPER + T  ·  INSTALLED APPS, OR OTHER…" },
+            { key: "apps.calculator", label: "CALCULATOR", type: "app", ph: "gnome-calculator", hint: "SUPER + C  ·  INSTALLED APPS, OR OTHER…" }
         ],
         features: [
             { key: "features.portrait", label: "PORTRAIT PANEL", type: "toggle", hint: "LIVE CHARACTER ON THE DESKTOP, REACTS TO MUSIC" },
@@ -257,6 +257,17 @@ PanelWindow {
                             color: Theme.ink2; opacity: 0.7
                             font { family: Theme.mono; pixelSize: 12 }
                         }
+                    }
+
+                    // app: installed apps of that kind (from their .desktop files), or OTHER… to type a command
+                    AppPicker {
+                        visible: row.f.type === "app"
+                        x: 380; width: win.panelW - 380 - 30
+                        anchors.verticalCenter: parent.verticalCenter
+                        options: row.f.type === "app" ? (win.det.apps || {})[row.f.key.split(".")[1]] || [] : []
+                        value: row.f.type === "app" ? String(win.raw(row.f.key) || "") : ""
+                        placeholder: row.f.ph || ""
+                        onPicked: cmd => win.put(row.f.key, cmd)
                     }
 
                     // choice: one slanted button per option

@@ -38,7 +38,7 @@ OPTIONAL = [("swash", "swash", "screenshot editor (CachyOS repo); without it scr
 # what the installer replaces; everything already there is backed up first
 TARGETS = [".config/hypr", ".config/quickshell/futist-bar", ".config/noctalia/config.toml",
            ".config/noctalia/desktop-widgets.toml", ".config/uwsm/env"]
-SERVICES_ALWAYS = ["futist-bar.service", "futist-clipboard.service"]
+SERVICES_ALWAYS = ["futist-bar.service", "futist-clipboard.service", "futist-bt-agent.service"]
 
 
 def sh(cmd, timeout=5):
@@ -106,8 +106,14 @@ def detect():
                 existing = tomllib.load(f)
         except (ImportError, ValueError, OSError):
             existing = None
+    try:                               # installed apps for the app dropdowns, from the copy being installed
+        sys.path.insert(0, os.path.join(FILES, ".config/noctalia/futist"))
+        import futistconf
+        apps = futistconf.installed_apps()
+    except Exception:                  # noqa: BLE001  never block the wizard on this
+        apps = {}
     return {
-        "existing": existing,
+        "existing": existing, "apps": apps,
         "user": os.environ.get("USER", ""), "host": (sh(["hostname"]) or os.uname().nodename).upper(),
         "gpus": g, "nvidia": any(x["nvidia"] for x in g) and have("nvidia-smi"), "monitors": monitors(),
         "distro": name, "arch": arch, "hyprland": bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")),

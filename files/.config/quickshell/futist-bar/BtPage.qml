@@ -46,6 +46,38 @@ Column {
         }
     }
 
+    // pairing question from futist-bt-agent (a controller plugged in by cable, a passkey to compare…)
+    Item {
+        visible: BtAgent.asking
+        width: page.w; height: visible ? askCol.implicitHeight + 24 : 0
+        Slant { x: 16; y: 4; width: page.w - 32; height: parent.height - 8; lean: 10
+                fill: Theme.face; stroke: Theme.accent; strokeWidth: 1 }
+        Column {
+            id: askCol
+            x: 36; y: 14; width: page.w - 72; spacing: 8
+            Text { text: "PAIRING  //  " + (BtAgent.req.name || "").toUpperCase(); color: Theme.accent
+                   font { family: Theme.mono; pixelSize: 11; bold: true; letterSpacing: 2 } }
+            Text { width: parent.width; wrapMode: Text.WordWrap; text: BtAgent.question; color: Theme.ink
+                   font { family: Theme.mono; pixelSize: 11; letterSpacing: 1.2 } }
+            Text { visible: !!BtAgent.req.code; text: BtAgent.req.code || ""; color: Theme.ink
+                   font { family: Theme.mono; pixelSize: 26; bold: true; letterSpacing: 6 } }
+            Item {
+                visible: BtAgent.needsPin; width: 200; height: visible ? 30 : 0
+                Slant { anchors.fill: parent; lean: 8; fill: "transparent"; stroke: pin.activeFocus ? Theme.accent : Theme.line; strokeWidth: 1 }
+                TextInput { id: pin; x: 14; width: parent.width - 28; anchors.verticalCenter: parent.verticalCenter
+                            color: Theme.ink; font { family: Theme.mono; pixelSize: 13 }
+                            onAccepted: BtAgent.answer("yes", text) }
+            }
+            Row {
+                spacing: 8
+                HudButton { visible: BtAgent.needsAnswer; label: BtAgent.needsPin ? "PAIR" : "ALLOW"; accent: true
+                            onClicked: BtAgent.answer("yes", pin.text) }
+                HudButton { visible: BtAgent.needsAnswer; label: "REJECT"; danger: true; onClicked: BtAgent.answer("no") }
+                HudButton { visible: !BtAgent.needsAnswer; label: "DONE"; onClicked: BtAgent.clear() }
+            }
+        }
+    }
+
     Item {
         width: page.w; height: 26
         Row {

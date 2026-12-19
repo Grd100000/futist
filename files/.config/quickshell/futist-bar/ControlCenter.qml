@@ -361,7 +361,7 @@ PanelWindow {
                 opacity: win.page ? 1 : 0
                 Behavior on x { NumberAnimation { duration: Theme.panel; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeInOut } }
                 Behavior on opacity { NumberAnimation { duration: Theme.quick; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.easeOut } }
-                readonly property real contentH: ({ "network": netPage, "bluetooth": btPage, "audio": audioPage, "notifications": notifPage })[win.shownPage].implicitHeight
+                readonly property real contentH: ({ "network": netPage, "bluetooth": btPage, "audio": audioPage, "notifications": notifPage })[win.shownPage]?.implicitHeight ?? 0
                 NetPage { id: netPage; visible: win.shownPage === "network"; active: win.shown && win.page === "network"; w: win.panelW; topPadding: 14; bottomPadding: 18 }
                 BtPage { id: btPage; visible: win.shownPage === "bluetooth"; active: win.shown && win.page === "bluetooth"; w: win.panelW; topPadding: 14; bottomPadding: 18 }
                 NotifPage { id: notifPage; visible: win.shownPage === "notifications"; active: win.shown && win.page === "notifications"; w: win.panelW; topPadding: 14; bottomPadding: 18 }

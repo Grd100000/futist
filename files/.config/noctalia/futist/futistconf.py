@@ -183,7 +183,72 @@ def resolved(conf=None):
     out["hardware"]["nvidia"] = gpu_is_nvidia(conf)
     out["raw"] = conf                                           # as stored ("" = detected), for the editor
     out["detect"] = {"host": detect_host(), "gpu_label": detect_gpu_label(), "cpu_label": detect_cpu_label(),
-                     "nvidia": has_nvidia(), "gpus": detect_gpus()}
+                     "nvidia": has_nvidia(), "gpus": detect_gpus(), "apps": installed_apps()}
+    return out
+
+
+# apps.* role -> freedesktop category in the apps' .desktop files
+APP_CATEGORIES = {"terminal": "TerminalEmulator", "files": "FileManager", "browser": "WebBrowser",
+                  "editor": "TextEditor", "calculator": "Calculator"}
+
+
+def _exec_cmd(exe):
+    """A .desktop Exec line as a command: field codes dropped, an absolute path shortened to its name
+    when that name is on $PATH."""
+    import shlex
+    import shutil
+    try:
+        parts = [a for a in shlex.split(exe) if not re.fullmatch(r"%[a-zA-Z]", a)]
+    except ValueError:
+        return ""
+    if not parts:
+        return ""
+    if os.path.isabs(parts[0]):
+        short = os.path.basename(parts[0])
+        if shutil.which(short):
+            parts[0] = short
+    return shlex.join(parts)
+
+
+def installed_apps():
+    """{role: [{name, cmd}]} from the installed .desktop files, for the app dropdowns."""
+    home = os.path.expanduser("~")
+    dirs = [os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local/share")]
+    dirs += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    dirs += [os.path.join(home, ".local/share/flatpak/exports/share"), "/var/lib/flatpak/exports/share"]
+    seen, out = set(), {r: [] for r in APP_CATEGORIES}
+    for d in dirs:
+        ad = os.path.join(d, "applications")
+        if not os.path.isdir(ad):
+            continue
+        for fn in sorted(os.listdir(ad)):
+            if not fn.endswith(".desktop") or fn in seen:
+                continue
+            seen.add(fn)                                       # earlier dirs override later ones
+            entry, section = {}, ""
+            try:
+                with open(os.path.join(ad, fn), encoding="utf-8", errors="replace") as f:
+                    for line in f:
+                        line = line.strip()
+                        if line.startswith("["):
+                            section = line
+                        elif section == "[Desktop Entry]" and "=" in line:
+                            k, v = line.split("=", 1)
+                            entry.setdefault(k.strip(), v.strip())
+            except OSError:
+                continue
+            if (entry.get("NoDisplay") == "true" or entry.get("Hidden") == "true" or entry.get("Terminal") == "true"
+                    or entry.get("Type", "Application") != "Application"):   # terminal apps need a window to run in
+                continue
+            cats = entry.get("Categories", "").split(";")
+            cmd = _exec_cmd(entry.get("Exec", ""))
+            if not cmd:
+                continue
+            for role, cat in APP_CATEGORIES.items():
+                if cat in cats and not any(a["cmd"] == cmd for a in out[role]):
+                    out[role].append({"name": entry.get("Name", fn[:-8]), "cmd": cmd})
+    for role in out:
+        out[role].sort(key=lambda a: a["name"].lower())
     return out
 
 

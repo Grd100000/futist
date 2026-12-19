@@ -38,7 +38,8 @@ ShellRoot {
         property var conf: ({
             identity: { name: "", host: "" },
             hardware: { gpu: "auto", desktop_gpu: "" },
-            apps: { terminal: "kitty", files: "nautilus", browser: "firefox" },
+            apps: { terminal: "kitty", files: "nautilus", browser: "firefox",
+                    editor: "gnome-text-editor --new-window", calculator: "gnome-calculator" },
             features: { portrait: false, gamemode: true, agents: false }
         })
         function setConf(sec, key, v) { const c = JSON.parse(JSON.stringify(conf)); c[sec][key] = v; conf = c }
@@ -77,6 +78,13 @@ ShellRoot {
                     } else {
                         win.setConf("identity", "name", win.det.user.charAt(0).toUpperCase() + win.det.user.slice(1))
                         win.setConf("identity", "host", win.det.host)
+                        // a default that isn't installed gives way to the first installed app of that kind
+                        const base = c => String(c).trim().split(/\s+/)[0].split("/").pop()
+                        for (const role in win.conf.apps) {
+                            const opts = (win.det.apps || {})[role] || []
+                            if (opts.length && !opts.some(o => base(o.cmd) === base(win.conf.apps[role])))
+                                win.setConf("apps", role, opts[0].cmd)
+                        }
                     }
                 } catch (e) { console.warn(e) }
             } }
@@ -298,14 +306,18 @@ ShellRoot {
             Column {
                 visible: win.cur === "apps"; width: parent.width; spacing: 6
                 H { text: "Your apps." }
-                P { text: "The commands Futist's keybinds open. Use whatever you have installed." }
+                P { text: "What Futist's keybinds open. Each list shows the apps of that kind installed here; " +
+                          "pick OTHER… to type any command." }
                 Item { width: 1; height: 10 }
                 Repeater {
-                    model: [["terminal", "TERMINAL", "kitty, foot, alacritty…"], ["files", "FILE MANAGER", "nautilus, thunar, dolphin…"],
-                            ["browser", "BROWSER", "firefox, chromium, zen-browser…"]]
-                    FormRow { required property var modelData; label: modelData[1]; hint: modelData[2].toUpperCase()
-                        Field { anchors.verticalCenter: parent.verticalCenter; value: win.conf.apps[modelData[0]]
-                                onEdited: v => win.setConf("apps", modelData[0], v) } }
+                    model: [["terminal", "TERMINAL", "SUPER + ENTER"], ["files", "FILE MANAGER", "SUPER + E"],
+                            ["browser", "BROWSER", "SUPER + W"], ["editor", "TEXT EDITOR", "SUPER + T"],
+                            ["calculator", "CALCULATOR", "SUPER + C"]]
+                    FormRow { required property var modelData; label: modelData[1]; hint: modelData[2]
+                        AppPicker { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20
+                                    options: (win.det && win.det.apps || {})[modelData[0]] || []
+                                    value: win.conf.apps[modelData[0]] || ""
+                                    onPicked: cmd => win.setConf("apps", modelData[0], cmd) } }
                 }
             }
 
