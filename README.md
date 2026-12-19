@@ -66,3 +66,7 @@ Turn the services off, then put your backup back:
 systemctl --user disable --now futist-bar futist-clipboard futist-portrait futist-gamemode
 cp -a ~/.local/share/futist/backup-<date>/. ~/
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
