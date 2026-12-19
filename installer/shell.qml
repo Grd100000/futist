@@ -67,8 +67,17 @@ ShellRoot {
             stdout: StdioCollector { onStreamFinished: {
                 try {
                     win.det = JSON.parse(text)
-                    win.setConf("identity", "name", win.det.user.charAt(0).toUpperCase() + win.det.user.slice(1))
-                    win.setConf("identity", "host", win.det.host)
+                    const ex = win.det.existing
+                    if (ex) {                  // already installed: keep every current setting as the default
+                        const c = JSON.parse(JSON.stringify(win.conf))
+                        for (const sec in c)
+                            for (const k in c[sec])
+                                if (ex[sec] && ex[sec][k] !== undefined) c[sec][k] = ex[sec][k]
+                        win.conf = c
+                    } else {
+                        win.setConf("identity", "name", win.det.user.charAt(0).toUpperCase() + win.det.user.slice(1))
+                        win.setConf("identity", "host", win.det.host)
+                    }
                 } catch (e) { console.warn(e) }
             } }
         }
@@ -193,6 +202,10 @@ ShellRoot {
                 P { text: "This sets up Futist on top of Hyprland: the top bar and its panels, the Noctalia shell setup, " +
                           "24 colour themes, wallpapers, the lock screen and the Hyprland config. Everything goes into " +
                           "your home folder, nothing needs your password, and any config it replaces is moved to a backup first." }
+                P { visible: !!(win.det && win.det.existing); color: Theme.accent
+                    text: "Futist is already installed here. Every step starts from your current settings, and " +
+                          "files that differ from this copy are backed up before they are replaced. To only change " +
+                          "settings, use the SETTINGS panel instead." }
                 P { text: "You can change every choice later in Futist's SETTINGS panel (CONTROL → SETTINGS, or search " +
                           "\"Futist Settings\" in the launcher)." }
                 Rectangle { width: parent.width; height: 1; color: Theme.line }

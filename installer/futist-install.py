@@ -97,7 +97,17 @@ def detect():
     name, arch = distro()
     g = gpus()
     conflicts = [t for t in TARGETS if os.path.exists(os.path.join(HOME, t))]
+    existing = None                    # an earlier Futist install: the wizard starts from its settings
+    toml = os.path.join(HOME, ".config/futist/futist.toml")
+    if os.path.isfile(toml):
+        try:
+            import tomllib
+            with open(toml, "rb") as f:
+                existing = tomllib.load(f)
+        except (ImportError, ValueError, OSError):
+            existing = None
     return {
+        "existing": existing,
         "user": os.environ.get("USER", ""), "host": (sh(["hostname"]) or os.uname().nodename).upper(),
         "gpus": g, "nvidia": any(x["nvidia"] for x in g) and have("nvidia-smi"), "monitors": monitors(),
         "distro": name, "arch": arch, "hyprland": bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")),
