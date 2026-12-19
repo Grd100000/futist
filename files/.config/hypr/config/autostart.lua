@@ -7,4 +7,6 @@ hl.on("hyprland.start", function ()
     -- theme picked in the Futist installer, applied once Noctalia is up (first login only)
     hl.exec_cmd("sh -c 'f=$HOME/.local/state/futist/pending-theme; [ -f \"$f\" ] || exit 0; sleep 4; \"$HOME/.local/bin/futist-theme\" set \"$(cat \"$f\")\" && rm -f \"$f\"'")
     hl.exec_cmd("sh -c 'command -v easyeffects >/dev/null && exec easyeffects --gapplication-service'") -- equalizer, if installed
+    -- monitor with two inputs (gaming output): make sure it shows the desktop after login
+    hl.exec_cmd("sh -c 'command -v futist-gaming >/dev/null && exec futist-gaming desktop'")
 end)

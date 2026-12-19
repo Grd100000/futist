@@ -17,6 +17,7 @@ end
 hl.bind(mainMod .. " + CONTROL + Escape", hl.dsp.exec_cmd("hyprctl kill"))   -- click a window to force-kill it
 hl.bind(mainMod .. " + Escape",      hl.dsp.exec_cmd("futist-screensaver preview"))  -- Futist screensaver now
 hl.bind(mainMod .. " + SHIFT + G",   hl.dsp.exec_cmd("futist-gamemode toggle"))      -- game mode by hand (auto with games)
+hl.bind(mainMod .. " + ALT + G",     hl.dsp.exec_cmd("futist-gaming toggle"))        -- gaming output: Steam on the NVIDIA card / back
 hl.bind(mainMod .. " + Q",           hl.dsp.window.close())
 hl.bind(mainMod .. " + ALT + Space", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + D",           hl.dsp.window.fullscreen({ mode = 1 }))

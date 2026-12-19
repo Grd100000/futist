@@ -23,7 +23,13 @@ for f in Slant Glitch HudButton; do install -m 644 "$BAR/$f.qml" "$S/qml/"; done
 kb="$(sed -n 's/.*kb_layout *= *"\([^"]*\)".*/\1/p' "$UH/.config/hypr/config/inputs.lua" 2>/dev/null | head -1)"
 sed "s/@KB_LAYOUT@/${kb:-us}/" "$HERE/hyprland.lua" > "$S/hyprland.lua"; chmod 644 "$S/hyprland.lua"
 gpu="$(sed -n 's/^desktop_gpu *= *"\([0-9a-fA-F:.]*\)".*/\1/p' "$UH/.config/futist/futist.toml" 2>/dev/null | head -1)"
-echo "DESKTOP_GPU=$gpu" > "$S/env"; chmod 644 "$S/env"
+# the monitor input of the desktop GPU, when the gaming output (two cables) is set up
+din=""
+if [ -f /etc/systemd/system/futist-gaming.service ]; then
+    din="$(sed -n 's/^DESKTOP_INPUT=\(0x[0-9a-fA-F]*\).*/\1/p' "$UH/.config/futist/gaming.conf" 2>/dev/null | head -1)"
+    din="${din:-0x11}"
+fi
+printf 'DESKTOP_GPU=%s\nDESKTOP_INPUT=%s\n' "$gpu" "$din" > "$S/env"; chmod 644 "$S/env"
 install -m 755 "$HERE/futist-greeter-session" /usr/local/bin/futist-greeter-session
 install -m 755 "$HERE/futist-greeter-apply" /usr/local/bin/futist-greeter-apply
 /usr/local/bin/futist-greeter-apply "$STAGE" >/dev/null

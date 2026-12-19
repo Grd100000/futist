@@ -13,7 +13,7 @@ if [ "${1:-}" = --inner ]; then
     exit 0
 fi
 
-[ -f "$S/env" ] && . "$S/env"          # DESKTOP_GPU=<pci address> from hardware.desktop_gpu
+[ -f "$S/env" ] && . "$S/env"          # DESKTOP_GPU=<pci address> (hardware.desktop_gpu), DESKTOP_INPUT (futist-gaming)
 
 # same GPU choice as the desktop (~/.config/uwsm/env): the desktop GPU when a monitor is plugged into it
 if [ -n "${DESKTOP_GPU:-}" ] && grep -qsx connected /sys/bus/pci/devices/"$DESKTOP_GPU"/drm/card*/card*-*/status; then
@@ -24,6 +24,22 @@ elif command -v nvidia-smi >/dev/null 2>&1; then
     export __GLX_VENDOR_LIBRARY_NAME=nvidia LIBVA_DRIVER_NAME=nvidia
 fi
 export XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=wayland XCURSOR_SIZE=24
+
+# monitor with two inputs (futist-gaming): show the desktop GPU's input, in the background so the login
+# screen doesn't wait for the slow DDC bus
+if [ -n "${DESKTOP_INPUT:-}" ] && command -v ddcutil >/dev/null; then
+    (
+        want="$(printf 'x%02x' "$DESKTOP_INPUT")"
+        buses="$(ddcutil detect --terse 2>/dev/null | sed -n 's|.*I2C bus: */dev/i2c-\([0-9]*\).*|\1|p')"
+        for b in $buses; do
+            cur="$(ddcutil --bus "$b" --terse getvcp 60 2>/dev/null | awk '{print $4}')"
+            [ -n "$cur" ] || continue
+            [ "$cur" = "$want" ] && break
+            for b2 in $buses; do ddcutil --bus "$b2" --noverify setvcp 60 "$DESKTOP_INPUT" >/dev/null 2>&1; done
+            break
+        done
+    ) &
+fi
 
 rm -f "$R/futist-greeter-failed" "$R/futist-greeter-launched"
 systemd-cat -t futist-greeter -- Hyprland -c "$S/hyprland.lua"
