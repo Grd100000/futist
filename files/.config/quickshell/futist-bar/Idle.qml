@@ -54,7 +54,14 @@ Singleton {
             "[ -e \"$XDG_RUNTIME_DIR/futist-game\" ] && r=\"$r game\"; " +
             "hyprctl clients -j 2>/dev/null | python3 -c 'import json,sys; " +
                 "sys.exit(0 if any(c.get(\"fullscreen\") and c.get(\"inhibitingIdle\") for c in json.load(sys.stdin)) else 1)' && r=\"$r fullscreen\"; " +
-            "n=$(tail -c 300000 \"$HOME/.cache/noctalia/noctalia.log\" 2>/dev/null | grep -E 'screensaver (un)?inhibit from' | tail -1 | sed -n 's/.*(locks=\\([0-9]*\\)).*/\\1/p'); " +
+            // Video locks: replay Noctalia's log. A restart drops every lock, and an app that quits without
+            // uninhibiting logs "cleared N inhibit(s)" with no locks= count, so the last locks= line alone goes stale.
+            "n=$(tail -c 300000 \"$HOME/.cache/noctalia/noctalia.log\" 2>/dev/null | awk '" +
+                "/\\[app\\] (shutdown|noctalia v)/ { n = 0 } " +
+                "/screensaver (un)?inhibit from/ && match($0, /locks=[0-9]+/) { n = substr($0, RSTART + 6, RLENGTH - 6) + 0 } " +
+                "/cleared [0-9]+ inhibit/ && match($0, /cleared [0-9]+/) { n -= substr($0, RSTART + 8, RLENGTH - 8); if (n < 0) n = 0 } " +
+                "/screensaver inhibit released/ { n = 0 } " +
+                "END { print n + 0 }'); " +
             "[ \"${n:-0}\" -gt 0 ] && r=\"$r video\"; " +
             "echo \"$r\""]
         stdout: StdioCollector {
