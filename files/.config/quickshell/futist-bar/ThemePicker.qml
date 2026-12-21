@@ -41,7 +41,20 @@ PanelWindow {
         if (q) out = out.filter(t => t.name.toLowerCase().includes(q) || t.note.toLowerCase().includes(q))
         return out
     }
-    onShownThemesChanged: sel = Math.max(0, Math.min(sel, shownThemes.length - 1))
+    onShownThemesChanged: {
+        sel = Math.max(0, Math.min(sel, shownThemes.length - 1))
+        // GridView loses rows when cards are inserted among existing ones (SELECTED -> ALL, clearing the filter):
+        // wrong positions and a contentHeight too short to scroll to the end. So rebuild it when the set of cards
+        // changes; when only their data changes (a theme was applied), update in place.
+        const same = cards.values.length === shownThemes.length && shownThemes.every((t, i) => t.name === cards.values[i].name)
+        if (same) { cards.values = shownThemes; return }
+        grid.model = null
+        cards.values = shownThemes
+        grid.model = cards
+        grid.currentIndex = Qt.binding(() => win.sel)
+        grid.positionViewAtIndex(sel, GridView.Contain)
+    }
+    ScriptModel { id: cards; objectProp: "name" }
     onQueryChanged: sel = 0
     onOnlyPickedChanged: sel = 0
 
@@ -251,7 +264,7 @@ PanelWindow {
             cellHeight: win.cardH + win.gap
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            model: ScriptModel { values: win.shownThemes; objectProp: "name" }
+            model: cards
             currentIndex: win.sel
             highlightFollowsCurrentItem: false
             onCurrentIndexChanged: positionViewAtIndex(currentIndex, GridView.Contain)
