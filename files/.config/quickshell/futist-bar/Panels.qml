@@ -16,6 +16,14 @@ Singleton {
         const m = Hyprland.focusedMonitor
         return Quickshell.screens.find(s => m && s.name === m.name) || Quickshell.screens[0]
     }
+    // The output is dropped and re-created when the monitor sleeps, wakes or changes input. show() breaks the
+    // binding above, so replace a dead screen here (Polkit and others read it without going through show()).
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            if (!Quickshell.screens.includes(root.screen)) root.screen = root.focusedScreen()
+        }
+    }
     // toggle(which[, page]): closes when that exact panel/page is already showing, else shows it
     function toggle(which, pg) {
         pg = pg || ""

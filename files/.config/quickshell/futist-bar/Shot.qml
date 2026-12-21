@@ -9,7 +9,7 @@ import QtQuick
 // right click cancels. The crop goes to the same place Noctalia sent it: swash (annotate, then copy/save).
 PanelWindow {
     id: win
-    screen: Panels.screen
+    screen: target
     anchors { top: true; bottom: true; left: true; right: true }
     exclusiveZone: -1
     color: "transparent"
@@ -18,6 +18,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     visible: shown
 
+    property var target: Panels.focusedScreen()   // looked up again on every shot
     property bool shown: false
     property bool busy: false                 // between the key press and the frozen frame arriving
     readonly property string frame: Quickshell.env("XDG_RUNTIME_DIR") + "/futist-shot.png"
@@ -41,8 +42,14 @@ PanelWindow {
     function start() {
         if (shown || busy) return
         busy = true
+        target = Panels.focusedScreen()
         freeze.running = true
         clients.running = true
+    }
+    function fail(why) {
+        console.warn("[futist-shot] " + why)
+        cancel()
+        Quickshell.execDetached(["notify-send", "-a", "Futist", "Screenshot failed", why])
     }
     function cancel() { shown = false; busy = false; dragging = false; mx = -1 }
     function take(r) {
@@ -61,9 +68,9 @@ PanelWindow {
 
     Process {
         id: freeze
-        command: ["grim", "-o", win.screen ? win.screen.name : "", win.frame]
+        command: ["grim", "-o", win.target ? win.target.name : "", win.frame]
         onExited: code => {
-            if (code !== 0) { win.busy = false; return }
+            if (code !== 0) { win.fail("grim could not capture " + (win.target ? win.target.name : "the screen")); return }
             win.frameUrl = "file://" + win.frame + "?" + Date.now()
         }
     }
@@ -104,7 +111,11 @@ PanelWindow {
             cache: false
             asynchronous: false
             smooth: false
-            onStatusChanged: if (status === Image.Ready && win.busy) { win.busy = false; win.shown = true; root.forceActiveFocus() }
+            onStatusChanged: {
+                if (!win.busy) return
+                if (status === Image.Ready) { win.busy = false; win.shown = true; root.forceActiveFocus() }
+                else if (status === Image.Error) win.fail("the captured frame did not load")
+            }
         }
 
         // dim everything outside the selection (four bands, so the inside stays untouched)
