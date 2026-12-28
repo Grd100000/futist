@@ -1,0 +1,17 @@
+#!/bin/sh
+# futist-build — compile Futist's Rust programs (futist/native) and install them in ~/.local/bin.
+# The portrait and the screensaver use the result; without it they run the slower, heavier Python versions.
+#   futist-build            build and install (needs cargo, cairo and systemd headers)
+#   futist-build --offline  the same without downloading anything
+set -e
+SRC="$HOME/.config/noctalia/futist/native"
+export CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/futist/native-target"
+command -v cargo >/dev/null 2>&1 || { echo "futist-build: Rust's cargo is not installed" >&2; exit 1; }
+cd "$SRC"
+cargo build --release --locked --bin futist-visuals "$@"
+mkdir -p "$HOME/.local/bin"
+# replaced in one step, so a running program keeps its old copy
+install -m 755 "$CARGO_TARGET_DIR/release/futist-visuals" "$HOME/.local/bin/.futist-visuals.new"
+mv -f "$HOME/.local/bin/.futist-visuals.new" "$HOME/.local/bin/futist-visuals"
+echo "installed $HOME/.local/bin/futist-visuals"
+if systemctl --user is-active --quiet futist-portrait.service; then systemctl --user restart futist-portrait.service; fi
