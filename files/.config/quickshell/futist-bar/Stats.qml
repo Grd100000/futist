@@ -61,11 +61,16 @@ Singleton {
         }
     }
 
-    // nvidia-smi in loop mode: one process, a line every 2 s
+    // The one NVIDIA monitor for all of Futist: nvidia-smi in loop mode, a line every 2 s. Each line is also
+    // published in $XDG_RUNTIME_DIR/futist-gpu (unix time,load %,°C,used MiB,total MiB)
+    // for the keyboard's VRAM meter; read that, don't start another.
+    // If it stops (driver update), it starts again after 10 s.
+    property bool gpuDown: false
     Process {
-        running: FutistConf.nvidia     // hardware.gpu in futist.toml
+        running: FutistConf.nvidia && !root.gpuDown     // hardware.gpu in futist.toml
         command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total",
                   "--format=csv,noheader,nounits", "-l", "2"]
+        onExited: root.gpuDown = true
         stdout: SplitParser {
             onRead: line => {
                 const p = line.split(",").map(s => Number(s.trim()))
@@ -73,8 +78,18 @@ Singleton {
                 root.gpu = p[0] / 100; root.gpuTemp = p[1]
                 root.gpuHistory = root.gpuHistory.concat([root.gpu]).slice(-12)
                 root.vramUsedMiB = p[2]; root.vramTotalMiB = p[3]
+                // time first: setText skips unchanged text, and readers use it to notice a stopped bar
+                gpuFile.setText([Math.floor(Date.now() / 1000)].concat(p.slice(0, 4)).join(",") + "\n")
             }
         }
+    }
+    Timer { interval: 10000; running: root.gpuDown; onTriggered: root.gpuDown = false }
+    FileView {
+        id: gpuFile
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/futist-gpu"
+        preload: false
+        atomicWrites: true
+        printErrors: false
     }
 
     Process {
