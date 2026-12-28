@@ -4,13 +4,14 @@ Pure numpy/cairo, no GTK, so it can be tested offline (see test.py).
 All image work happens on a CELL-pixel grid (280x380 for a 560x760 panel) and is
 upscaled with nearest-neighbour at the end, like the dithered orb on the wallpaper.
 """
+import ctypes
 import json
 import math
 import os
 import random
 import subprocess
-
 import sys
+import threading
 
 import cairo
 import numpy as np
@@ -107,20 +108,58 @@ class Clip:
         self.title = title or name           # display name from roster.json
         self.callsign = callsign
         self.source = probe_source(path)
-        raw = subprocess.run(
-            ["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={GW}:{GH}:flags=area",
-             "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-            check=True, capture_output=True).stdout
-        rgb = np.frombuffer(raw, np.uint8).reshape(-1, GH, GW, 3).astype(np.float32) / 255
-        lum = rgb @ np.array([0.299, 0.587, 0.114], np.float32)
-        lo, hi = np.percentile(lum, 1.5), np.percentile(lum, 99.5)
-        self.lum = ((lum - lo) / (hi - lo) * 255).clip(0, 255).astype(np.uint8)   # uint8 keeps RAM low
-        mx, mn = rgb.max(-1), rgb.min(-1)
-        sat = (mx - mn) / np.maximum(mx, 1e-3)
-        blue = (rgb[..., 2] >= rgb[..., 0] + 0.12) & (rgb[..., 2] >= rgb[..., 1])
-        self.accent = (sat > 0.62) & blue & (mx > 0.40)       # hair clip, goggles, highlights
-        n = len(self.lum)
-        self.loop_len = n - XFADE                               # seam crossfade shortens the loop
+        self._store(*self._decode(path))
+
+    @staticmethod
+    def _decode(path):
+        """Decode the clip frame by frame, so loading never holds it in float form.
+        -> (brightness frames, 0..255 after contrast stretch; accent masks packed to 1 bit per dot)"""
+        size = GH * GW * 3
+        raw = []
+        with subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={GW}:{GH}:flags=area",
+                               "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                              stdout=subprocess.PIPE, bufsize=0) as p:
+            while True:
+                a = np.empty(size, np.uint8)
+                view, n = memoryview(a), 0
+                while n < size:
+                    k = p.stdout.readinto(view[n:])
+                    if not k:
+                        break
+                    n += k
+                if n < size:
+                    break
+                raw.append(a.reshape(GH, GW, 3))
+        if p.returncode or len(raw) <= XFADE:
+            raise RuntimeError("could not decode %s (ffmpeg %s, %d frames)" % (path, p.returncode, len(raw)))
+        # contrast stretch between the 1.5 % and 99.5 % brightness of the whole clip, from an exact histogram
+        hist = np.zeros(255001, np.int64)
+        for a in raw:
+            v = a[..., 0].astype(np.int32) * 299 + a[..., 1].astype(np.int32) * 587 + a[..., 2].astype(np.int32) * 114
+            hist += np.bincount(v.ravel(), minlength=len(hist))
+        cum = np.cumsum(hist)
+
+        def pct(q):
+            x = (cum[-1] - 1) * q / 100
+            i = int(x)
+            a, b = np.searchsorted(cum, (i, min(i + 1, cum[-1] - 1)), side="right")
+            return np.float32((a + (b - a) * (x - i)) / 255000)
+        lo, hi = pct(1.5), pct(99.5)
+        lums, accents = [], []
+        for k in range(len(raw)):
+            rgb, raw[k] = raw[k].astype(np.float32) / 255, None
+            lum = rgb @ np.array([0.299, 0.587, 0.114], np.float32)
+            lums.append(((lum - lo) / (hi - lo) * 255).clip(0, 255).astype(np.uint8))
+            mx, mn = rgb.max(-1), rgb.min(-1)
+            sat = (mx - mn) / np.maximum(mx, 1e-3)
+            blue = (rgb[..., 2] >= rgb[..., 0] + 0.12) & (rgb[..., 2] >= rgb[..., 1])
+            accents.append(np.packbits((sat > 0.62) & blue & (mx > 0.40)))   # hair clip, goggles, highlights
+        return lums, accents
+
+    def _store(self, lums, accents):
+        self._lums, self._accents = lums, accents
+        self.nbytes = sum(a.nbytes for a in lums) + sum(a.nbytes for a in accents)
+        self.loop_len = len(lums) - XFADE                       # seam crossfade shortens the loop
 
     def frame(self, pos):
         """Float frame position in [0, loop_len) -> (lum, accent mask), crossfading the seam."""
@@ -128,17 +167,19 @@ class Clip:
         pos %= L
         i = int(pos)
         f = pos - i
-        lum_a, acc = self._at(i)
-        lum_b, _ = self._at((i + 1) % L)
-        return lum_a * (1 - f) + lum_b * f, acc
+        return self._lum(i) * (1 - f) + self._lum((i + 1) % L) * f, self._accent(i)
 
-    def _at(self, i):
+    def _lum(self, i):
         if i < XFADE:                 # head of the loop is blended with the tail past loop_len
             w = (i + 1) / (XFADE + 1)
-            t = self.loop_len + i
-            lum = self.lum[t] * ((1 - w) / 255) + self.lum[i] * (w / 255)
-            return lum.astype(np.float32), self.accent[i] if w > 0.5 else self.accent[t]
-        return self.lum[i] * np.float32(1 / 255), self.accent[i]
+            lum = self._lums[self.loop_len + i] * ((1 - w) / 255) + self._lums[i] * (w / 255)
+            return lum.astype(np.float32)
+        return self._lums[i] * np.float32(1 / 255)
+
+    def _accent(self, i):
+        if i < XFADE and (i + 1) / (XFADE + 1) <= 0.5:
+            i += self.loop_len
+        return np.unpackbits(self._accents[i], count=GH * GW).reshape(GH, GW).view(bool)
 
 
 ROSTER = os.path.join(HERE, "roster.json")
@@ -167,55 +208,68 @@ class BlankClip(Clip):
         n = XFADE + 48
         rng = np.random.default_rng(7)
         base = np.linspace(0.10, 0.45, GH, dtype=np.float32)[:, None] * np.ones((1, GW), np.float32)
-        self.lum = np.stack([((base + rng.normal(0, 0.035, (GH, GW))).clip(0, 1) * 255).astype(np.uint8)
-                             for _ in range(n)])
-        self.accent = np.zeros(self.lum.shape, bool)
-        self.loop_len = n - XFADE
+        self._store([((base + rng.normal(0, 0.035, (GH, GW))).clip(0, 1) * 255).astype(np.uint8) for _ in range(n)],
+                    [np.packbits(np.zeros((GH, GW), bool))] * n)
 
 
 class Cast:
-    """All roster characters, decoded on demand (a clip is ~25 MB in RAM), keeping the last few."""
+    """All roster characters on disk, one in memory. A change loads the next one from its clip in the
+    background (load), both are held during the dissolve, then the old one is dropped (only)."""
 
-    def __init__(self, keep=3):
-        import threading
+    def __init__(self):
         self.entries = load_roster()
-        self.keep = keep
-        self.cache, self.order = {}, []
+        self.clips, self.failed = {}, set()
         self.lock = threading.Lock()
-        self._thread = threading
 
     def __len__(self):
         return max(1, len(self.entries))                         # no clips: one BlankClip
 
     def ready(self, i):
-        return i in self.cache
+        return i in self.clips
 
     def get(self, i):
-        with self.lock:
-            c = self.cache.get(i)
+        """The character's clip, loading it now if it isn't in memory."""
+        c = self.clips.get(i)
         if c is None:
             if not self.entries:
                 c = BlankClip()
             else:
                 e = self.entries[i]
                 c = Clip(e["key"], e["path"], e["name"], e.get("callsign", ""))
-        with self.lock:
-            self.cache.setdefault(i, c)
-            c = self.cache[i]
-            if i in self.order:
-                self.order.remove(i)
-            self.order.append(i)
-            while len(self.order) > self.keep:
-                self.cache.pop(self.order.pop(0), None)
+            with self.lock:
+                c = self.clips.setdefault(i, c)
+            release_memory()
         return c
 
-    def warm(self, i):
-        """Decode a character in the background so the next switch doesn't stall."""
-        self._thread.Thread(target=self.get, args=(i,), daemon=True).start()
+    def load(self, i):
+        """Load a character in the background; ready(i) turns true, or i lands in `failed`."""
+        def work():
+            try:
+                self.get(i)
+            except Exception as e:  # noqa: BLE001
+                print("[futist-cast]", e, flush=True)
+                self.failed.add(i)
+        threading.Thread(target=work, daemon=True).start()
+
+    def only(self, i):
+        """Drop every character but this one."""
+        with self.lock:
+            for k in [k for k in self.clips if k != i]:
+                del self.clips[k]
+        release_memory()
 
     def pick(self, rnd, avoid):
-        others = [i for i in range(len(self.entries)) if i != avoid]
-        return rnd.choice(others) if others else avoid
+        """A random other character whose clip loads, or None when there is no other."""
+        others = [i for i in range(len(self.entries)) if i != avoid and i not in self.failed]
+        return rnd.choice(others) if others else None
+
+
+def release_memory():
+    """Give freed clip memory back to the system; glibc otherwise keeps it for reuse."""
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass                                                     # not glibc
 
 
 # --------------------------------------------------------------------------- renderer

@@ -138,8 +138,7 @@ class Saver:
         self.cast = S.R.Cast()
         self.ci = self.rnd.randrange(len(self.cast))
         self.cast.get(self.ci)
-        self.upcoming = self.cast.pick(self.rnd, self.ci)
-        self.cast.warm(self.upcoming)
+        self.upcoming = None                    # character being loaded for the next change
         log("cast of %d loaded in %.1fs" % (len(self.cast), time.monotonic() - t))
         self.audio = Audio()
         self.audio.start()
@@ -246,9 +245,15 @@ class Saver:
             self.pos -= clip.loop_len
             self.loops += 1
             self.since += 1
-            if (self.since >= SWITCH_LOOPS and self.next_ci is None
-                    and self.upcoming != self.ci and self.cast.ready(self.upcoming)):
-                self.next_ci, self.next_pos, self.trans = self.upcoming, 0.0, 0.0
+            if self.since >= SWITCH_LOOPS and self.next_ci is None and self.upcoming is None:
+                self.upcoming = self.cast.pick(self.rnd, self.ci)     # loads from disk, then dissolves
+                if self.upcoming is not None:
+                    self.cast.load(self.upcoming)
+        if self.upcoming in self.cast.failed:
+            self.upcoming = None
+        elif self.upcoming is not None and self.cast.ready(self.upcoming):
+            self.next_ci, self.next_pos, self.trans = self.upcoming, 0.0, 0.0
+            self.upcoming = None
         if self.next_ci is not None:
             self.next_pos += step
             self.trans += dt / TRANS_S
@@ -256,8 +261,7 @@ class Saver:
                 self.ci, self.pos = self.next_ci, self.next_pos
                 self.next_ci, self.trans, self.since = None, 0.0, 0
                 clip = self.cast.get(self.ci)
-                self.upcoming = self.cast.pick(self.rnd, self.ci)
-                self.cast.warm(self.upcoming)
+                self.cast.only(self.ci)
 
         p = self.pulse
         st = {

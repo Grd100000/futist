@@ -8,7 +8,7 @@ import saver_render as S
 out = sys.argv[1] if len(sys.argv) > 1 else "/tmp"
 t = time.monotonic()
 clips = [S.R.Clip("C", os.path.join(S.PORTRAIT, "C.mp4")), S.R.Clip("D", os.path.join(S.PORTRAIT, "D.mp4"))]
-print("clips loaded in %.1fs, %d MB" % (time.monotonic() - t, sum(c.lum.nbytes + c.accent.nbytes for c in clips) // 2**20))
+print("clips loaded in %.1fs, %d MB" % (time.monotonic() - t, sum(c.nbytes for c in clips) // 2**20))
 for mode in ("dark", "light"):
     comp = S.Composer(1920, 1080, clips, mode)
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, 1920, 1080)

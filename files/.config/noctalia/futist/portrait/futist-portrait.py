@@ -180,8 +180,7 @@ class Portrait:
         self.cast = Cast()
         self.ci = self.rnd.randrange(len(self.cast))
         self.cast.get(self.ci)
-        self.upcoming = self.cast.pick(self.rnd, self.ci)
-        self.cast.warm(self.upcoming)
+        self.upcoming = None                    # character being loaded for the next change
         log("cast of %d, starting with %s (%.1fs)" % (len(self.cast), self.cast.get(self.ci).title, time.monotonic() - t))
         self.mode = theme_mode() or "dark"
         self.r = Renderer([], self.mode)
@@ -275,12 +274,21 @@ class Portrait:
             log("mpris:", e)
 
     def request_switch(self, why):
-        if (self.next_ci is None and time.monotonic() - self.last_switch > 6
-                and self.upcoming != self.ci and self.cast.ready(self.upcoming)):
+        """Start loading another character; start_switch() dissolves to it once it is in memory."""
+        if self.next_ci is None and self.upcoming is None and time.monotonic() - self.last_switch > 6:
+            self.upcoming, self.why = self.cast.pick(self.rnd, self.ci), why
+            if self.upcoming is not None:
+                self.cast.load(self.upcoming)
+
+    def start_switch(self):
+        if self.upcoming in self.cast.failed:
+            self.upcoming = None
+        elif self.upcoming is not None and self.cast.ready(self.upcoming):
             self.next_ci, self.next_pos, self.trans = self.upcoming, 0.0, 0.0
+            self.upcoming = None
             self.last_switch = time.monotonic()
             self.pulse = max(self.pulse, 0.5)
-            log("switch (%s) -> %s" % (why, self.cast.get(self.next_ci).title))
+            log("switch (%s) -> %s" % (self.why, self.cast.get(self.next_ci).title))
 
     # ---- animation
     def tick(self):
@@ -313,6 +321,7 @@ class Portrait:
             self.since_switch += 1
             if self.since_switch >= SWITCH_LOOPS:
                 self.request_switch("loops")
+        self.start_switch()
         if self.next_ci is not None:
             self.next_pos += step
             self.trans += dt / TRANS_S
@@ -320,8 +329,7 @@ class Portrait:
                 self.ci, self.pos = self.next_ci, self.next_pos
                 self.next_ci, self.trans, self.since_switch = None, 0.0, 0
                 clip = self.cast.get(self.ci)
-                self.upcoming = self.cast.pick(self.rnd, self.ci)
-                self.cast.warm(self.upcoming)
+                self.cast.only(self.ci)
 
         p = self.pulse
         st = {
