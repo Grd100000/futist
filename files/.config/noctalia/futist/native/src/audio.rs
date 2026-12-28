@@ -4,6 +4,7 @@ use crate::sys::now;
 use std::io::{ErrorKind, Read};
 use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::process::CommandExt;
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 
 pub const BARS: usize = 16;
@@ -31,44 +32,32 @@ impl Levels {
     }
 }
 
-pub struct Audio {
-    pub levels: Levels,
-    cava: Option<Child>,
+/// The cava process, giving one byte per bar and reading.
+pub struct Cava {
+    conf: PathBuf,
+    bars: usize,
+    child: Option<Child>,
     retry_at: f64,
     part: Vec<u8>,
-    demo: bool,
 }
 
-impl Audio {
-    /// FUTIST_DEMO replaces cava with a made-up 124 bpm beat, for testing without music.
-    pub fn new() -> Self {
-        Audio { levels: Levels::default(), cava: None, retry_at: 0.0, part: Vec::new(), demo: std::env::var_os("FUTIST_DEMO").is_some() }
+impl Cava {
+    pub fn new(conf: PathBuf, bars: usize) -> Self {
+        Cava { conf, bars, child: None, retry_at: 0.0, part: Vec::new() }
     }
 
     /// The pipe to wait on, if cava is running.
     pub fn fd(&self) -> Option<RawFd> {
-        Some(self.cava.as_ref()?.stdout.as_ref()?.as_raw_fd())
+        Some(self.child.as_ref()?.stdout.as_ref()?.as_raw_fd())
     }
 
-    /// Take in whatever cava has written; start it (again) when needed.
-    pub fn update(&mut self) {
-        let t = now();
-        if self.demo {
-            let ph = (t * 124.0 / 60.0).fract();
-            self.levels.energy = 0.35 + 0.25 * (-ph * 6.0).exp();
-            for (i, b) in self.levels.bars.iter_mut().enumerate() {
-                *b = (0.9 - i as f64 * 0.05) * (0.4 + 0.6 * (-ph * 4.0).exp());
-            }
-            if ph < 0.1 && t - self.levels.beat_at > 0.3 {
-                (self.levels.beat_at, self.levels.beat_amp) = (t, 0.9);
-            }
-            return;
-        }
-        let Some(out) = self.cava.as_mut().and_then(|c| c.stdout.as_mut()) else {
-            if t >= self.retry_at {
+    /// Hand each new reading to `f`; start cava (again) when needed. False when it just ended.
+    pub fn read(&mut self, mut f: impl FnMut(&[u8])) -> bool {
+        let Some(out) = self.child.as_mut().and_then(|c| c.stdout.as_mut()) else {
+            if now() >= self.retry_at {
                 self.start();
             }
-            return;
+            return true;
         };
         let mut buf = [0u8; 1024];
         let ended = loop {
@@ -79,21 +68,19 @@ impl Audio {
                 Err(e) => break e.kind() != ErrorKind::WouldBlock,
             }
         };
-        let whole = self.part.len() / BARS * BARS;
-        for raw in self.part.drain(..whole).as_slice().as_chunks::<BARS>().0 {
-            self.levels.feed(raw, t);
-        }
+        let whole = self.part.len() / self.bars * self.bars;
+        self.part.drain(..whole).as_slice().chunks_exact(self.bars).for_each(&mut f);
         if ended {
             self.stop();
-            self.levels = Levels { beat_at: self.levels.beat_at, ..Default::default() };
-            self.retry_at = t + 3.0;
+            self.retry_at = now() + 3.0;
         }
+        !ended
     }
 
     fn start(&mut self) {
         self.retry_at = now() + 3.0;
         let mut cmd = Command::new("cava");
-        cmd.arg("-p").arg(portrait_dir().join("cava.conf")).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
+        cmd.arg("-p").arg(&self.conf).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
         // SAFETY: prctl is safe to call between fork and exec
         unsafe {
             cmd.pre_exec(|| {
@@ -107,19 +94,63 @@ impl Audio {
                     unsafe { libc::fcntl(out.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK) };
                 }
                 self.part.clear();
-                self.cava = Some(c);
+                self.child = Some(c);
             }
             Err(e) => {
-                eprintln!("[futist-visuals] cava: {e}");
+                eprintln!("cava: {e}");
                 self.retry_at = now() + 60.0;
             }
         }
     }
 
     fn stop(&mut self) {
-        if let Some(mut c) = self.cava.take() {
+        if let Some(mut c) = self.child.take() {
             unsafe { libc::kill(c.id() as i32, libc::SIGTERM) };
             let _ = c.wait();
+        }
+    }
+}
+
+impl Drop for Cava {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+pub struct Audio {
+    pub levels: Levels,
+    cava: Cava,
+    demo: bool,
+}
+
+impl Audio {
+    /// FUTIST_DEMO replaces cava with a made-up 124 bpm beat, for testing without music.
+    pub fn new() -> Self {
+        let demo = std::env::var_os("FUTIST_DEMO").is_some();
+        Audio { levels: Levels::default(), cava: Cava::new(portrait_dir().join("cava.conf"), BARS), demo }
+    }
+
+    pub fn fd(&self) -> Option<RawFd> {
+        self.cava.fd()
+    }
+
+    /// Take in whatever cava has written.
+    pub fn update(&mut self) {
+        let t = now();
+        if self.demo {
+            let ph = (t * 124.0 / 60.0).fract();
+            self.levels.energy = 0.35 + 0.25 * (-ph * 6.0).exp();
+            for (i, b) in self.levels.bars.iter_mut().enumerate() {
+                *b = (0.9 - i as f64 * 0.05) * (0.4 + 0.6 * (-ph * 4.0).exp());
+            }
+            if ph < 0.1 && t - self.levels.beat_at > 0.3 {
+                (self.levels.beat_at, self.levels.beat_amp) = (t, 0.9);
+            }
+            return;
+        }
+        let levels = &mut self.levels;
+        if !self.cava.read(|raw| levels.feed(raw.try_into().expect("one byte per bar"), t)) {
+            self.levels = Levels { beat_at: self.levels.beat_at, ..Default::default() };
         }
     }
 }
@@ -127,11 +158,5 @@ impl Audio {
 impl Default for Audio {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-impl Drop for Audio {
-    fn drop(&mut self) {
-        self.stop();
     }
 }

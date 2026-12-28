@@ -11,7 +11,8 @@ fn dir() -> Option<PathBuf> {
     Some(runtime_dir().join("hypr").join(std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").filter(|s| !s.is_empty())?))
 }
 
-fn ask(what: &str) -> Option<Value> {
+/// Ask Hyprland like `hyprctl -j <what>`.
+pub fn ask(what: &str) -> Option<Value> {
     let mut s = UnixStream::connect(dir()?.join(".socket.sock")).ok()?;
     s.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
     s.write_all(format!("j/{what}").as_bytes()).ok()?;
@@ -61,20 +62,28 @@ impl Events {
         self.sock.as_ref().map(|s| s.as_raw_fd())
     }
 
-    /// (Re)connect if needed; called every few seconds.
-    pub fn connect(&mut self) {
-        if self.sock.is_none() {
+    /// (Re)connect if needed; called every few seconds. True when newly connected.
+    pub fn connect(&mut self) -> bool {
+        let fresh = self.sock.is_none();
+        if fresh {
             self.sock = dir().and_then(|d| UnixStream::connect(d.join(".socket2.sock")).ok());
             self.part.clear();
             if let Some(s) = &self.sock {
                 let _ = s.set_nonblocking(true);
             }
         }
+        fresh && self.sock.is_some()
     }
 
+    /// Something happened that may have moved, opened or closed a window.
     pub fn changed(&mut self) -> bool {
-        const KEYS: [&[u8]; 10] = [b"workspace", b"openwindow", b"closewindow", b"movewindow", b"changefloatingmode",
-                                   b"fullscreen", b"activewindowv2", b"activespecial", b"focusedmon", b"minimized"];
+        const KEYS: [&str; 10] = ["workspace", "openwindow", "closewindow", "movewindow", "changefloatingmode",
+                                  "fullscreen", "activewindowv2", "activespecial", "focusedmon", "minimized"];
+        self.any(|name| KEYS.contains(&name))
+    }
+
+    /// Take in what has arrived; did any event's name match?
+    pub fn any(&mut self, wanted: impl Fn(&str) -> bool) -> bool {
         let Some(s) = self.sock.as_mut() else { return false };
         let mut buf = [0u8; 4096];
         loop {
@@ -90,7 +99,7 @@ impl Events {
         let lines: Vec<u8> = self.part.drain(..end).collect();
         lines.split(|b| *b == b'\n').any(|l| {
             let name = &l[..l.windows(2).position(|w| w == b">>").unwrap_or(l.len())];
-            KEYS.contains(&name)
+            !name.is_empty() && std::str::from_utf8(name).is_ok_and(&wanted)
         })
     }
 }

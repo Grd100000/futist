@@ -100,10 +100,10 @@ pub fn read_signals(fd: RawFd) -> Vec<i32> {
     b[..n.max(0) as usize].iter().map(|s| *s as i32).collect()
 }
 
-/// Output of a short command, or None if it fails or takes longer than two seconds.
-fn output(cmd: &str, args: &[&str]) -> Option<String> {
+/// Output of a short command, or None if it fails or takes longer than `secs`.
+pub fn output(cmd: &str, args: &[&str], secs: u64) -> Option<String> {
     let mut p = Command::new(cmd).args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
-    let end = Instant::now() + Duration::from_secs(2);
+    let end = Instant::now() + Duration::from_secs(secs);
     let status = loop {
         match p.try_wait() {
             Ok(Some(s)) => break s,
@@ -120,8 +120,28 @@ fn output(cmd: &str, args: &[&str]) -> Option<String> {
     status.success().then_some(s)
 }
 
+/// Start a command and forget about it.
+pub fn detach(cmd: &str, args: &[&str]) {
+    match Command::new(cmd).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+        Ok(mut child) => drop(background(move || child.wait())), // collects it when it ends
+        Err(e) => eprintln!("{cmd}: {e}"),
+    }
+}
+
+/// Seconds since 1970, as in the shared state files.
+pub fn wall() -> f64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// Sleep until one of `fds` has something to read, or `until` (see now).
+pub fn wait(fds: impl IntoIterator<Item = Option<RawFd>>, until: f64) {
+    let mut p: Vec<libc::pollfd> = fds.into_iter().flatten().map(|fd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 }).collect();
+    let ms = ((until - now()) * 1000.0).ceil().clamp(0.0, 60_000.0) as i32;
+    unsafe { libc::poll(p.as_mut_ptr(), p.len() as libc::nfds_t, ms) };
+}
+
 pub fn theme_mode() -> Option<Mode> {
-    match output("noctalia", &["msg", "theme-mode-get"])?.trim() {
+    match output("noctalia", &["msg", "theme-mode-get"], 2)?.trim() {
         "light" => Some(Mode::Light),
         "dark" => Some(Mode::Dark),
         _ => None,

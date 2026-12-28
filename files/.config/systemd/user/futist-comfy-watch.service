@@ -4,7 +4,8 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=/usr/bin/python3 %h/.config/noctalia/futist/signals/comfy-watch.py
+# the Rust program when it is built (futist-build), else the Python one
+ExecStart=/bin/sh -c '[ -x %h/.local/bin/futist-helpers ] && exec %h/.local/bin/futist-helpers comfy; exec /usr/bin/python3 %h/.config/noctalia/futist/signals/comfy-watch.py'
 Restart=on-failure
 RestartSec=5
 

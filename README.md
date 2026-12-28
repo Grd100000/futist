@@ -54,9 +54,10 @@ Click CPU, RAM, GPU or VRAM in the bar to see what's using it.
   your own 560 × 760 MP4 loops in `~/.config/noctalia/futist/portrait/`, list them in `roster.json`
   there, and turn PORTRAIT PANEL on in SETTINGS → FEATURES. To record which tool made a clip, tag it:
   `ffmpeg -i in.mp4 -c copy -metadata comment="<tool> · idle loop" out.mp4`.
-- **Lighter portrait and screensaver:** with Rust installed (`sudo pacman -S --needed rust`), run
-  `futist-build` once. It compiles both into one small program that looks the same but uses about a quarter
-  of the memory and a fifth of the CPU. Without it the Python versions run.
+- **Lighter programs:** with Rust installed (`sudo pacman -S --needed rust`), run `futist-build` once. The
+  portrait and screensaver then look the same but use about a quarter of the memory and a fifth of the CPU,
+  and the background helpers (Bluetooth pairing, game mode, ComfyUI watcher) shrink from about 35 MB
+  together to about 2 MB. Without it the Python versions run.
 - **Optional extras** (need your password, run them yourself): the Limine boot menu theme
   (`sudo ~/.config/noctalia/futist/boot/limine/install.sh`) and the Futist login screen for greetd
   (`sudo ~/.config/noctalia/futist/greeter/install.sh`; it keeps your old greetd config and

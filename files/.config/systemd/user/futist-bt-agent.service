@@ -4,7 +4,8 @@ PartOf=graphical-session.target
 After=graphical-session.target bluetooth.target
 
 [Service]
-ExecStart=/usr/bin/python3 %h/.config/noctalia/futist/bluetooth/futist-bt-agent.py
+# the Rust program when it is built (futist-build), else the Python one
+ExecStart=/bin/sh -c '[ -x %h/.local/bin/futist-helpers ] && exec %h/.local/bin/futist-helpers bluetooth; exec /usr/bin/python3 %h/.config/noctalia/futist/bluetooth/futist-bt-agent.py'
 Restart=on-failure
 RestartSec=5
 

@@ -3,12 +3,14 @@ name = "futist-visuals"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Futist's portrait panel and screensaver"
+description = "Futist's portrait panel, screensaver and background helpers"
+default-run = "futist-visuals"
 
 [dependencies]
 cairo-rs = { version = "0.22", default-features = false }
 libc = "0.2"
-serde_json = "1"
+# file order and exact numbers: the agent hooks (Python) share futist-signals.json with us
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde"] }
 wayland-client = "0.31"
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
