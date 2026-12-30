@@ -22,8 +22,21 @@ Singleton {
     property string hold: ""                  // why the countdown is paused, "" = not held
     property bool saverOn: false
     property bool screenOff: false
+    property bool idleHint: false
 
     function log(m) { console.info("[futist-idle] " + m) }
+
+    function setIdleHint(val) {
+        if (idleHint === val) return
+        idleHint = val
+        Quickshell.execDetached([
+            "gdbus", "call", "--system",
+            "--dest", "org.freedesktop.login1",
+            "--object-path", "/org/freedesktop/login1/session/auto",
+            "--method", "org.freedesktop.login1.Session.SetIdleHint",
+            val ? "true" : "false"
+        ])
+    }
 
     IdleMonitor {
         id: mon
@@ -37,6 +50,7 @@ Singleton {
     function wake() {
         if (screenOff) { Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.dpms({ action = "enable" })']); log("input: monitor on") }
         if (saverOn) { Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/futist-screensaver", "stop"]); log("input: screensaver stop") }
+        setIdleHint(false)
         away = 0; saverOn = false; screenOff = false; hold = ""
     }
 
@@ -69,7 +83,8 @@ Singleton {
                 if (!mon.isIdle) return
                 const h = text.trim()
                 if (h !== root.hold) root.log(h ? "held: " + h : "hold released, countdown restarts")
-                if (h || root.hold) { root.hold = h; root.away = root.base; return }
+                if (h || root.hold) { root.setIdleHint(false); root.hold = h; root.away = root.base; return }
+                root.setIdleHint(true)
                 root.away += 5
                 if (!root.saverOn && root.away >= root.saverAfter) {
                     root.saverOn = true
@@ -87,6 +102,7 @@ Singleton {
 
     function status() {
         return "idle=" + mon.isIdle + " away=" + away + "s hold=" + (hold || "none") +
-               " saver=" + saverOn + " off=" + screenOff + " (saver at " + saverAfter + "s, off at " + offAfter + "s)"
+               " hint=" + idleHint + " saver=" + saverOn + " off=" + screenOff +
+               " (saver at " + saverAfter + "s, off at " + offAfter + "s)"
     }
 }
