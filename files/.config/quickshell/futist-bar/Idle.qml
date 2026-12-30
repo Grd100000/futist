@@ -4,7 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 
-// Futist idle: screensaver after 10 min without input, monitor off after 30 min.
+// Futist idle: logind's IdleHint after 30 s without input, screensaver after 10 min, monitor off after 30 min.
 // Nothing here ever sleeps the PC, so apps' "keep computer awake" requests (Claude, Antigravity and other
 // Electron apps hold a Wayland idle inhibitor for that) are deliberately ignored. Still honoured:
 //   caffeine      Noctalia's logind idle block named "Caffeine"
@@ -22,21 +22,35 @@ Singleton {
     property string hold: ""                  // why the countdown is paused, "" = not held
     property bool saverOn: false
     property bool screenOff: false
-    property bool idleHint: false
+    property bool idleHint: false            // away and not held; logind's IdleHint follows it
 
     function log(m) { console.info("[futist-idle] " + m) }
 
-    function setIdleHint(val) {
-        if (idleHint === val) return
-        idleHint = val
-        Quickshell.execDetached([
-            "gdbus", "call", "--system",
-            "--dest", "org.freedesktop.login1",
-            "--object-path", "/org/freedesktop/login1/session/auto",
-            "--method", "org.freedesktop.login1.Session.SetIdleHint",
-            val ? "true" : "false"
-        ])
+    // Tell logind too (loginctl show-session -p IdleHint), for programs that work while nobody is here.
+    // One call at a time, so on and off can't arrive in the wrong order; repeated until logind has it.
+    // Sent at start as well: a bar that restarted while away would otherwise leave the hint on.
+    onIdleHintChanged: sendHint()
+    Component.onCompleted: sendHint()
+    function sendHint() {
+        if (hintProc.running) return
+        hintProc.sending = idleHint
+        hintProc.running = true
     }
+    Process {
+        id: hintProc
+        property bool sending: false
+        property bool failed: false
+        command: ["gdbus", "call", "--system", "--timeout", "5", "--dest", "org.freedesktop.login1",
+                  "--object-path", "/org/freedesktop/login1/session/auto",
+                  "--method", "org.freedesktop.login1.Session.SetIdleHint", sending ? "true" : "false"]
+        onExited: code => {
+            if (code !== 0 && !failed) root.log("logind did not take the idle hint (gdbus exit " + code + "), retrying")
+            failed = code !== 0
+            if (failed) hintRetry.restart()
+            else if (sending !== root.idleHint) root.sendHint()
+        }
+    }
+    Timer { id: hintRetry; interval: 5000; onTriggered: root.sendHint() }
 
     IdleMonitor {
         id: mon
@@ -50,7 +64,7 @@ Singleton {
     function wake() {
         if (screenOff) { Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.dpms({ action = "enable" })']); log("input: monitor on") }
         if (saverOn) { Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/futist-screensaver", "stop"]); log("input: screensaver stop") }
-        setIdleHint(false)
+        idleHint = false
         away = 0; saverOn = false; screenOff = false; hold = ""
     }
 
@@ -83,8 +97,8 @@ Singleton {
                 if (!mon.isIdle) return
                 const h = text.trim()
                 if (h !== root.hold) root.log(h ? "held: " + h : "hold released, countdown restarts")
-                if (h || root.hold) { root.setIdleHint(false); root.hold = h; root.away = root.base; return }
-                root.setIdleHint(true)
+                if (h || root.hold) { root.idleHint = false; root.hold = h; root.away = root.base; return }
+                root.idleHint = true
                 root.away += 5
                 if (!root.saverOn && root.away >= root.saverAfter) {
                     root.saverOn = true
